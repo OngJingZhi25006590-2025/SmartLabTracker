@@ -67,8 +67,9 @@ Passwords use salted scrypt with N=131072, r=8, p=1, following the [OWASP passwo
 
 ## Connected screens
 
-- Sign in → campus maps and searchable directory → booking schematic on the selected floor → room details → indoor guidance or booking → confirmation → My Reservations.
-- My Reservations shows the signed-in account's reservations. Accounts can cancel their own reservations; faculty admins can manage all reservations.
+- Sign in → Explore FSKTM → Book a space → room details → directions or booking → confirmation → My bookings.
+- The campus page puts search above the map, filters places by type, and shows a selected-place card. On desktop, the map and room list sit side by side. Map, Book a space, and My bookings use the same student navigation.
+- My bookings shows the signed-in account's reservations. Accounts can cancel their own reservations; faculty admins can manage all reservations.
 - Admins can edit rooms and floor layouts, filter the sample timetable, preview the selected room as a student, and return to Admin.
 - Screen, floor, room, booking time, indoor route step, and admin section remain in the URL. Back/Forward, refresh, and signed-out deep links work.
 - Bookings and room edits are shared through SQLite. Screens refresh when the window regains focus. The server checks the latest booking state before confirming a reservation.

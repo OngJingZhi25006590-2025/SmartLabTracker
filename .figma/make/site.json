@@ -1,4 +1,5 @@
 {
+  "title": "Smart Lab Tracker",
   "description": "Helps university students and faculty find rooms, check live occupancy and temperature, navigate indoor routes, and book available spaces.",
   "robots": {
     "index": false

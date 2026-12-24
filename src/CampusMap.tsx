@@ -85,10 +85,13 @@ function category(name: string): keyof typeof colors {
 }
 const button = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold text-slate-800 hover:border-blue-400 hover:bg-blue-50'
 
-export default function CampusMap({ initialFloor, openBookingDemo, openReservations, signOut }: { initialFloor: string; openBookingDemo: (floor: FloorId) => void; openReservations: (floor: FloorId) => void; signOut: () => void }) {
-  const [floor, setFloor] = useState<FloorId>(() => floorIds.find(id => id === initialFloor) ?? 'B2')
+export default function CampusMap({ initialFloor, selectedPlace, selectPlace, openBookingDemo, openReservations, signOut }: {
+  initialFloor: string; selectedPlace?: number; selectPlace: (place: number | undefined, floor: FloorId) => void;
+  openBookingDemo: (floor: FloorId) => void; openReservations: (floor: FloorId) => void; signOut: () => void;
+}) {
+  const floor = floorIds.find(id => id === initialFloor) ?? 'B2'
   const [query, setQuery] = useState('')
-  const [selected, setSelected] = useState<number | null>(null)
+  const selected = selectedPlace ?? null
   const [zoom, setZoom] = useState(false)
   const mapTitle = useRef<HTMLHeadingElement>(null)
   const search = useRef<HTMLInputElement>(null)
@@ -99,7 +102,7 @@ export default function CampusMap({ initialFloor, openBookingDemo, openReservati
   const current = selected === null ? undefined : data.places[selected]
   const [x, y, right, bottom] = bounds(toPoints(data.outline))
   const bridge = bridges[floor]
-  function switchFloor(id: FloorId) { setFloor(id); setSelected(null); setZoom(false); setQuery('') }
+  function switchFloor(id: FloorId) { selectPlace(undefined, id); setZoom(false); setQuery('') }
   return <div className="min-h-full bg-[#eef3fa] text-[#0f172a]">
     <header className="border-b border-slate-200 bg-white"><div className="flex items-center justify-between gap-2 px-4 py-3">
       <span className="text-sm font-extrabold tracking-wide text-blue-800">FSKTM · Student View</span><button className={button} onClick={signOut}>Sign Out</button>
@@ -120,13 +123,14 @@ export default function CampusMap({ initialFloor, openBookingDemo, openReservati
                 const [left, top, far, low] = bounds(toPoints(shape))
                 const [fill, ink] = colors[category(name)]
                 const active = selected === index
-                return <g key={index} role="button" tabIndex={0} aria-label={`${name}${code ? ` (${code})` : ''}`} aria-pressed={active} className="cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-700" onClick={() => setSelected(index)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelected(index) } }}>
+                return <g key={index} role="button" tabIndex={0} aria-label={`${name}${code ? ` (${code})` : ''}`} aria-pressed={active} className="cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-700" onClick={() => selectPlace(index, floor)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectPlace(index, floor) } }}>
                   <polygon points={pointString(shape)} fill={active ? '#bfdbfe' : fill} stroke={active ? '#1d4ed8' : ink} strokeWidth={active ? 2 : 0.75} vectorEffect="non-scaling-stroke"/>
                   {(code || /^(stairs|lift|foyer|lobby|toilet|office)$/i.test(name)) && <text x={(left+far)/2} y={name === 'Foyer' && floor === 'A3' ? 950 : (top+low)/2} dominantBaseline="central" textAnchor="middle" fill={active ? '#1e3a8a' : ink} className="pointer-events-none" fontSize={Math.min(29, (far-left) / ((code ?? name).length * 0.62))} fontWeight="800">{code ?? name}</text>}
                 </g>
               })}
             </svg>
           </div>
+          {current && <div className="my-3 rounded-xl border border-slate-200 p-3"><p className="text-sm leading-6 text-slate-600">Explore sample availability and booking on this floor. The booking demo uses a separate schematic and fictional rooms.</p><button className={`${button} mt-2 w-full`} onClick={() => openBookingDemo(floor)}>Open Booking Demo · {floor}</button></div>}
           <div aria-live="polite" className="my-3 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-sm text-blue-900">
             {current ? <><strong>{current[0]}{current[2] ? ` · ${current[2]}` : ''}</strong><p>{floorName(floor)} · {category(current[0])}</p></> : 'Tap a room or search the directory.'}
           </div>
@@ -138,7 +142,7 @@ export default function CampusMap({ initialFloor, openBookingDemo, openReservati
           <label className="mt-3 block text-sm font-bold">Search all floors<input ref={search} type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="e.g. CCNA, Surau, MM7" className="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 px-3 text-sm"/></label>
           <p className="mt-3 mb-1 text-sm font-semibold text-slate-600">{results.length} {results.length === 1 ? 'place' : 'places'} {needle ? 'found' : 'on this floor'}</p>
           {results.length ? <ul className="max-h-[390px] overflow-auto divide-y divide-slate-100">{results.map(({id,index,place}) => <li key={`${id}-${index}`}>
-            <button aria-pressed={floor === id && selected === index} onClick={() => { setFloor(id); setSelected(index); setZoom(false); mapTitle.current?.focus() }} className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2 text-left text-sm ${floor === id && selected === index ? 'bg-blue-50 text-blue-900' : 'hover:bg-slate-50'}`}>
+            <button aria-pressed={floor === id && selected === index} onClick={() => { selectPlace(index, id); setZoom(false); mapTitle.current?.focus() }} className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2 text-left text-sm ${floor === id && selected === index ? 'bg-blue-50 text-blue-900' : 'hover:bg-slate-50'}`}>
               <span className="py-1.5 font-bold">{place[0]}{needle && <span className="block font-medium text-slate-600">{floorName(id)}</span>}</span>
               {place[2] && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-extrabold text-slate-700">{place[2]}</span>}
             </button>

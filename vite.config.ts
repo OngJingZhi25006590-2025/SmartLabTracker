@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
 import path from 'node:path'
+import { createBackend, appBase } from './server/backend.mjs'
 
 import siteConfiguration from './.figma/make/site.json' with { type: 'json' }
 
@@ -13,7 +14,7 @@ export default defineConfig(({ mode }) => {
   const emitSourcemaps = mode === 'development'
 
   return {
-    base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
+    base: appBase,
     build: {
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,
@@ -21,6 +22,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
 react(),
       tailwindcss(),
+      smartLabDatabase(),
       figmaSiteConfiguration(siteConfiguration),
       figmaPublicDirSync(),
       figmaErrorOverlayReplay(),
@@ -40,9 +42,10 @@ react(),
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
       port: parseInt(process.env.PORT || '8443'),
       strictPort: true,
+      fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/data/**', '**/server/**', '**/scripts/**', '**/*.sqlite*', '**/*.db*'] },
       // Tool files are separate from application source and must not trigger preview updates.
       watch: {
-        ignored: ['**/.figma/**'],
+        ignored: ['**/.figma/**', '**/data/**'],
       },
     },
     preview: {
@@ -51,6 +54,22 @@ react(),
     },
   }
 })
+
+function smartLabDatabase(): Plugin {
+  return {
+    name: 'smart-lab-database',
+    async configureServer(server) {
+      const backend = await createBackend({ seed: process.env.NODE_ENV !== 'production' && process.env.SEED_TEST_USERS !== '0' })
+      server.httpServer?.once('close', backend.close)
+      server.middlewares.use((req, res, next) => { void backend.handle(req, res).then(handled => { if (!handled) next() }).catch(next) })
+    },
+    async configurePreviewServer(server) {
+      const backend = await createBackend()
+      server.httpServer.once('close', backend.close)
+      server.middlewares.use((req, res, next) => { void backend.handle(req, res).then(handled => { if (!handled) next() }).catch(next) })
+    },
+  }
+}
 
 type FigmaSiteConfiguration = {
   title?: string
@@ -95,7 +114,7 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
   const description = config.description ?? ''
   // Imported HTML keeps its own favicon. New Makes use PNG because Google Search does not
   // support SVG favicons, even though browsers do.
-  const favicon = config.icons?.icon ?? '/favicon.png'
+  const favicon = config.icons?.icon ?? `${appBase}favicon.png`
   const socialImage = config.openGraph?.image ?? ''
   const language = sanitizeHtmlValue(config.language) || 'en'
   const googleAnalyticsId = sanitizeHtmlValue(config.analytics?.googleAnalyticsId)

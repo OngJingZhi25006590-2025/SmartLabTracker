@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import CampusMap from './CampusMap'
-import { statuses, student, demoTime, floorIds, codeFor, courseSource, timetable, filters, roomMatches, routeSteps, fmt, bookingProblem, reserve, cancelReservation, type Status, type Room, type Reservation } from './model'
-import { defaultNavigation, useAppData, useDemoSession, useNavigation, type Role } from './hooks'
+import { statuses, demoTime, floorIds, codeFor, courseSource, timetable, filters, roomMatches, routeSteps, fmt, bookingProblem, type Status, type Room, type Reservation } from './model'
+import { defaultNavigation, useAppData, useSession, useNavigation } from './hooks'
 import { type Screen, type Navigation, type AdminSection } from './navigation'
 
 const icons: Record<string, ReactNode> = {
@@ -44,10 +44,19 @@ function StatusBar() {
 function Brand({ small = false }: { small?: boolean }) {
   return <span className={`${small ? 'size-10 rounded-xl' : 'size-15 rounded-[18px]'} inline-grid shrink-0 place-items-center bg-[#2563EB] text-white shadow-[0_5px_13px_#2563eb36]`}><Icon name="layers" size={small ? 23 : 32}/></span>
 }
-function Login({ enter }: { enter: (role: Role) => void }) {
+function Login({ enter, serverError }: { enter: (identifier: string, password: string) => Promise<void>; serverError: string }) {
   const [show, setShow] = useState(false)
-  const [demo, setDemo] = useState(false)
-  function submit(e: FormEvent<HTMLFormElement>) { e.preventDefault(); enter('Student') }
+  const [identifier, setIdentifier] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (busy) return
+    setBusy(true); setError('')
+    try { await enter(identifier.trim(), password) }
+    catch (problem) { setError(problem instanceof Error ? problem.message : 'Unable to sign in. Please try again.'); setBusy(false) }
+  }
   return <div className="relative flex min-h-full flex-col bg-white">
     <div className="pointer-events-none absolute inset-x-0 top-0 h-[362px] overflow-hidden bg-linear-to-b from-[#edf4ff] via-[#f5f8ff] to-white">
       <svg className="absolute -right-[28px] top-1 text-blue-200/65" width="238" height="236" viewBox="0 0 238 236" fill="none" stroke="currentColor" aria-hidden="true">
@@ -64,18 +73,15 @@ function Login({ enter }: { enter: (role: Role) => void }) {
     </div>
     <form onSubmit={submit} className="relative mt-6 space-y-3 px-7">
       <label className="block text-sm font-bold">Matric No. / Siswamail
-        <span className="mt-2 flex min-h-[52px] items-center gap-3 rounded-xl border border-slate-300 bg-white px-3 text-slate-600"><Icon name="mail" size={19}/><input required autoComplete="username" className="w-full min-w-0 py-3 text-sm text-slate-900 placeholder:text-slate-500" placeholder="Enter matric no. or email"/></span>
+        <span className="mt-2 flex min-h-[52px] items-center gap-3 rounded-xl border border-slate-300 bg-white px-3 text-slate-600"><Icon name="mail" size={19}/><input required maxLength={254} disabled={busy} value={identifier} onChange={e => setIdentifier(e.target.value)} autoComplete="username" autoCapitalize="none" className="w-full min-w-0 py-3 text-sm text-slate-900 placeholder:text-slate-500" placeholder="Enter matric no. or email"/></span>
       </label>
-      <div><label htmlFor="demo-password" className="block text-sm font-bold">Password</label>
-        <div className="mt-2 flex min-h-[52px] items-center gap-3 rounded-xl border border-slate-300 bg-white pl-3 pr-1 text-slate-600"><Icon name="lock" size={19}/><input id="demo-password" required autoComplete="off" type={show ? 'text' : 'password'} className="w-full min-w-0 py-3 text-sm text-slate-900 placeholder:text-slate-500" placeholder="Enter a demo password"/><button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} className="grid size-11 shrink-0 place-items-center rounded-lg"><Icon name="eye" size={19}/></button></div>
+      <div><label htmlFor="account-password" className="block text-sm font-bold">Password</label>
+        <div className="mt-2 flex min-h-[52px] items-center gap-3 rounded-xl border border-slate-300 bg-white pl-3 pr-1 text-slate-600"><Icon name="lock" size={19}/><input id="account-password" required maxLength={256} disabled={busy} value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" type={show ? 'text' : 'password'} className="w-full min-w-0 py-3 text-sm text-slate-900 placeholder:text-slate-500" placeholder="Enter your password"/><button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} className="grid size-11 shrink-0 place-items-center rounded-lg"><Icon name="eye" size={19}/></button></div>
       </div>
-      <button className={`${primary} mt-5 min-h-[52px] w-full`} type="submit">Sign In <Icon name="arrow" size={17}/></button>
+      {(error || serverError) && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-800">{error || serverError}</p>}
+      <button disabled={busy} className={`${primary} mt-5 min-h-[52px] w-full disabled:opacity-60`} type="submit">{busy ? 'Signing in…' : 'Sign In'} <Icon name="arrow" size={17}/></button>
     </form>
-    <div className="relative mt-4 px-7 text-center">
-      <button onClick={() => setDemo(!demo)} aria-expanded={demo} className="mx-auto flex min-h-11 items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-700"><Icon name="spark" size={15}/> Demo Quick-Login <Icon name="chevron" size={15}/></button>
-      {demo ? <div className="mt-2 flex justify-center gap-2">{(['Student', 'Faculty Admin'] as const).map(role => <button key={role} onClick={() => enter(role)} className={secondary}>{role}</button>)}</div> : <p className="mt-2 text-sm text-slate-600">Student / Faculty Admin</p>}
-    </div>
-    <div className="mt-auto px-4 pt-4 pb-6 text-center text-sm font-medium text-slate-600">Demo only. Don’t enter your real password.</div>
+    <div className="mt-auto h-8"/>
   </div>
 }
 
@@ -126,19 +132,26 @@ function RoomTitle({ room, id, status }: { room: Room; id: string; status: Statu
 }
 const field = 'mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900'
 const adminSections = [['Rooms', 'layers'], ['Reservations', 'calendar'], ['Floor Maps', 'map'], ['Timetable', 'clock']] as const
-function ReservationList({ entries, cancel, openRoom }: { entries: Reservation[]; cancel: (key: string) => void; openRoom: (id: string, navigate?: boolean) => void }) {
-  return entries.length ? <ul className="divide-y divide-slate-200">{entries.map(r => <li key={r.key} className="flex flex-wrap items-center justify-between gap-3 py-3">
-    <div><p className="font-extrabold">{r.id} <span className={`ml-1 rounded-full px-2 py-1 text-xs ${r.cancelled ? 'bg-slate-100 text-slate-700' : 'bg-emerald-50 text-emerald-800'}`}>{r.cancelled ? 'Cancelled' : 'Confirmed'}</span></p><p className="mt-1 text-sm text-slate-600">{fmt(r.start)} – {fmt(r.end)} · {r.owner}</p></div>
+function ReservationList({ entries, cancel, openRoom }: { entries: Reservation[]; cancel: (key: string) => Promise<void>; openRoom: (id: string, navigate?: boolean) => void }) {
+  const [pending, setPending] = useState('')
+  const [error, setError] = useState('')
+  async function cancelEntry(key: string) {
+    setPending(key); setError('')
+    try { await cancel(key) } catch (problem) { setError(problem instanceof Error ? problem.message : 'Unable to cancel this reservation.') }
+    finally { setPending('') }
+  }
+  return <>{error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}{entries.length ? <ul className="divide-y divide-slate-200">{entries.map(r => <li key={r.key} className="flex flex-wrap items-center justify-between gap-3 py-3">
+    <div><p className="font-extrabold">{r.id} <span className={`ml-1 rounded-full px-2 py-1 text-xs ${r.cancelled ? 'bg-slate-100 text-slate-700' : 'bg-emerald-50 text-emerald-800'}`}>{r.cancelled ? 'Cancelled' : 'Confirmed'}</span></p><p className="mt-1 text-sm text-slate-600">{fmt(r.start)} – {fmt(r.end)} · {r.ownerName ?? r.owner}</p></div>
     <div className="flex flex-wrap gap-2">
       <button className={secondary} aria-label={`View room ${r.id}`} onClick={() => openRoom(r.id)}>View room</button>
-      {!r.cancelled && <><button className={secondary} aria-label={`Navigate to ${r.id}`} onClick={() => openRoom(r.id, true)}>Navigate</button><button aria-label={`Cancel ${r.id} reservation at ${fmt(r.start)}`} className="min-h-11 rounded-lg border border-rose-200 bg-rose-50 px-3 text-sm font-bold text-rose-800 hover:bg-rose-100" onClick={() => cancel(r.key)}>Cancel reservation</button></>}
+      {!r.cancelled && <><button className={secondary} aria-label={`Navigate to ${r.id}`} onClick={() => openRoom(r.id, true)}>Navigate</button><button disabled={!!pending} aria-label={`Cancel ${r.id} reservation at ${fmt(r.start)}`} className="min-h-11 rounded-lg border border-rose-200 bg-rose-50 px-3 text-sm font-bold text-rose-800 hover:bg-rose-100 disabled:opacity-60" onClick={() => void cancelEntry(r.key)}>{pending === r.key ? 'Cancelling…' : 'Cancel reservation'}</button></>}
     </div>
-  </li>)}</ul> : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">No reservations match this view.</p>
+  </li>)}</ul> : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">No reservations match this view.</p>}</>
 }
 
 function AdminWorkspace({ inventory, reservations, update, cancel, signOut, preview, openRoom, view, setView, floorId, roomNo, changeSelection }: {
   inventory: Record<string, Room[]>; reservations: Reservation[];
-  update: (floorId: string, item: Room) => void; cancel: (key: string) => void; signOut: () => void;
+  update: (floorId: string, item: Room) => Promise<void>; cancel: (key: string) => Promise<void>; signOut: () => void;
   preview: () => void; openRoom: (id: string, navigate?: boolean) => void;
   view: AdminSection; setView: (view: AdminSection) => void;
   floorId: string; roomNo: number; changeSelection: (floor: string, room: number) => void;
@@ -146,14 +159,16 @@ function AdminWorkspace({ inventory, reservations, update, cancel, signOut, prev
   const [courseRoom, setCourseRoom] = useState('All rooms')
   const [bookingFilter, setBookingFilter] = useState('All reservations')
   const [message, setMessage] = useState('')
+  const [saving, setSaving] = useState(false)
   const list = inventory[floorId]
   const selected = list.find(r => r.n === roomNo) ?? list[0]
   const isMap = view === 'Floor Maps'
   const active = reservations.filter(r => !r.cancelled)
   const visibleReservations = reservations.filter(r => bookingFilter === 'All reservations' || (bookingFilter === 'Confirmed' ? !r.cancelled : r.cancelled))
   const visibleClasses = timetable.filter(c => courseRoom === 'All rooms' || c.id === courseRoom).sort((a, b) => a.start - b.start)
-  function save(e: FormEvent<HTMLFormElement>) {
+  async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (saving) return
     const data = new FormData(e.currentTarget)
     const num = (name: string) => Number(data.get(name))
     const next: Room = isMap ? { ...selected, x: num('x'), y: num('y'), w: num('w'), h: num('h') } : {
@@ -165,8 +180,10 @@ function AdminWorkspace({ inventory, reservations, update, cancel, signOut, prev
     if (isMap && (next.x + next.w > 319 || (next.y < 120 ? next.y + next.h > 111 : next.y + next.h > 218) || overlaps(next, { x: 189, y: 145, w: 63, h: 73 }) || list.some(r => r.n !== next.n && overlaps(next, r)))) {
       setMessage('Keep the room inside its row and clear of other rooms and stairs.'); return
     }
-    update(floorId, next)
-    setMessage(`${codeFor(floorId, next)} updated in the Student Booking Demo.`)
+    setSaving(true)
+    try { await update(floorId, next); setMessage(`${codeFor(floorId, next)} saved to the database.`) }
+    catch (problem) { setMessage(problem instanceof Error ? problem.message : 'Unable to save this room.') }
+    finally { setSaving(false) }
   }
   return <div className="min-h-full bg-[#eef3fa] text-[#0f172a]">
     <header className="border-b border-slate-200 bg-white"><div className="flex items-center justify-between gap-3 px-4 py-4">
@@ -176,9 +193,9 @@ function AdminWorkspace({ inventory, reservations, update, cancel, signOut, prev
     <div className="px-4 py-5">
       <section className="relative isolate overflow-hidden rounded-2xl bg-[#11234a] px-5 py-6 text-white">
         <svg aria-hidden="true" viewBox="0 0 240 180" className="pointer-events-none absolute right-0 bottom-0 -z-10 h-full w-1/2 text-blue-400/30" fill="none" stroke="currentColor"><path d="m172 8 96 53-96 53-96-53 96-53Zm0 23 96 53-96 53-96-53 96-53Zm0 23 96 53-96 53-96-53 96-53Zm0 23 96 53-96 53-96-53 96-53ZM76 61v69m96-61v107m48-141v121m-96-121v121"/></svg>
-        <span className="inline-flex items-center gap-2 rounded-full bg-blue-950 px-3 py-1 text-xs font-extrabold text-blue-100"><span className="size-2 rounded-full bg-emerald-400"/> DEMO WORKSPACE</span>
+        <span className="inline-flex items-center gap-2 rounded-full bg-blue-950 px-3 py-1 text-xs font-extrabold text-blue-100"><span className="size-2 rounded-full bg-emerald-400"/> FACULTY WORKSPACE</span>
         <h1 className="mt-3 text-3xl font-extrabold tracking-[-.045em]">Faculty Admin</h1>
-        <p className="mt-2 text-sm leading-6 text-blue-100">Manage demo rooms, bookings, and layouts. Changes are saved in this browser and appear in the Student Booking Demo.</p>
+        <p className="mt-2 text-sm leading-6 text-blue-100">Manage rooms, bookings, and layouts. Changes are saved in the database and appear in the student view.</p>
         <button className={`${secondary} mt-4`} onClick={preview}>Preview Student View <Icon name="arrow" size={17}/></button>
       </section>
       <div className="mt-4 grid grid-cols-3 gap-2">{[
@@ -207,14 +224,14 @@ function AdminWorkspace({ inventory, reservations, update, cancel, signOut, prev
                 <label className="min-w-0 text-sm font-bold">Status<select className={field} name="status" defaultValue={selected.status}>{Object.entries(statuses).map(([key, state]) => <option key={key} value={key}>{state.label}</option>)}</select></label>
                 {([['cap', 'Capacity', 1, 250, 1], ['people', 'Occupancy', 0, 250, 1], ['temp', 'Temperature (°C)', 10, 45, 0.1]] as const).map(([key, label, min, max, step]) => <label key={key} className="min-w-0 text-sm font-bold">{label}<input className={field} name={key} type="number" min={min} max={max} step={step} required defaultValue={selected[key]}/></label>)}
               </>}
-              <button className={`${primary} col-span-2 justify-self-start`} type="submit">{isMap ? 'Save floor layout' : 'Save room details'}</button>
+              <button disabled={saving} className={`${primary} col-span-2 justify-self-start disabled:opacity-60`} type="submit">{saving ? 'Saving…' : isMap ? 'Save floor layout' : 'Save room details'}</button>
               {message && <p className="col-span-2 rounded-lg bg-blue-50 p-2 text-sm font-semibold text-blue-900" role="status">{message}</p>}
             </form>
           </div>
         </>}
         {view === 'Reservations' && <>
           <label className="mt-4 block max-w-64 text-sm font-bold">Status filter<select className={field} value={bookingFilter} onChange={e => setBookingFilter(e.target.value)}>{['All reservations', 'Confirmed', 'Cancelled'].map(s => <option key={s}>{s}</option>)}</select></label>
-          <div className="mt-3"><ReservationList entries={visibleReservations} openRoom={openRoom} cancel={key => { cancel(key); setMessage('Reservation cancelled. Its time slot has been released.') }}/></div>
+          <div className="mt-3"><ReservationList entries={visibleReservations} openRoom={openRoom} cancel={async key => { await cancel(key); setMessage('Reservation cancelled. Its time slot has been released.') }}/></div>
         </>}
         {view === 'Timetable' && <>
           <label className="mt-4 block max-w-64 text-sm font-bold">Filter by room<select className={field} value={courseRoom} onChange={e => setCourseRoom(e.target.value)}><option>All rooms</option>{floorIds.flatMap(f => inventory[f].map(r => <option key={codeFor(f, r)}>{codeFor(f, r)}</option>))}</select></label>
@@ -228,8 +245,10 @@ function AdminWorkspace({ inventory, reservations, update, cancel, signOut, prev
 
 export default function App() {
   const [navigation, navigate] = useNavigation()
-  const [data, setData, saved] = useAppData()
-  const [role, setRole] = useDemoSession()
+  const session = useSession()
+  const { user } = session
+  const { data, loading: dataLoading, error: dataError, refresh, book, cancel: cancelBooking, updateRoom } = useAppData(user)
+  const role = user?.role ?? null
   const screen = !role ? 'login' : navigation.screen === 'admin' && role !== 'Faculty Admin' ? 'campus-map' : navigation.screen
   const floorId = navigation.floor
   const block = floorId[0]
@@ -244,6 +263,9 @@ export default function App() {
   const step = navigation.step
   const bookingsFrom = navigation.from
   const [notice, setNotice] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [confirming, setConfirming] = useState(false)
+  const [bookingError, setBookingError] = useState('')
   const frame = useRef<HTMLElement>(null)
   const planRooms = inventory[floorId]
   const room = planRooms.find(r => r.n === roomNo) ?? planRooms[3]
@@ -251,7 +273,7 @@ export default function App() {
   const showRoom = matchingRooms.includes(room)
   const idFor = (r: Room) => codeFor(floorId, r)
   const id = idFor(room)
-  const confirmed = reservations.some(r => r.key === navigation.reservation && !r.cancelled && r.id === id && r.start === start && r.end === start + duration)
+  const confirmed = reservations.some(r => r.key === navigation.reservation && r.owner === user?.id && !r.cancelled && r.id === id && r.start === start && r.end === start + duration)
   const confirmedBookings = reservations.filter(r => !r.cancelled)
   const busySlots = [...timetable, ...confirmedBookings]
   const statusFor = (r: Room): Status => r.status === 'locked' ? 'locked' : busySlots.some(b => b.id === idFor(r) && b.start <= demoTime && b.end > demoTime) ? 'occupied' : r.status
@@ -288,31 +310,38 @@ export default function App() {
   }
   const route = () => go('route', { step: 0 })
   const openBooking = () => {
+    setBookingError('')
     const candidate = Array.from({ length: 48 }, (_, i) => 480 + i * 15).find(m => !bookingProblem(data, { id, start: m, duration: 60 }))
     go('booking', { start: candidate ?? demoTime, duration: 60, reservation: undefined })
   }
-  const enter = (value: Role) => {
-    setRole(value)
+  const enter = async (identifier: string, password: string) => {
+    const account = await session.signIn(identifier, password)
+    const value = account.role
+    setActionError('')
     const next = navigation.screen
     go(next === 'login' || (next === 'admin' && value !== 'Faculty Admin') ? value === 'Faculty Admin' ? 'admin' : 'campus-map' : next, {}, true)
   }
-  const signOut = () => {
-    setFilter('All'); setThermal(false); setExpanded(false)
-    setRole(null)
-    setNotice('')
-    navigate(defaultNavigation, true)
+  const signOut = async () => {
+    try {
+      await session.signOut()
+      setFilter('All'); setThermal(false); setExpanded(false)
+      setNotice(''); setActionError('')
+      navigate(defaultNavigation, true)
+    } catch (problem) { setActionError(problem instanceof Error ? problem.message : 'Unable to sign out. Please try again.') }
   }
-  const confirm = () => {
-    if (clash || confirmed) return
-    const key = crypto.randomUUID()
-    setData(current => reserve(current, { id, start, duration }, key))
-    go('booking', { reservation: key }, true)
+  const confirm = async () => {
+    if (clash || confirmed || confirming) return
+    setConfirming(true); setBookingError('')
+    try {
+      const result = await book({ id, start, duration })
+      go('booking', { reservation: result.key }, true)
+    } catch (problem) { setBookingError(problem instanceof Error ? problem.message : 'Unable to reserve this room.') }
+    finally { setConfirming(false) }
   }
-  const cancel = (key: string) => {
-    setData(current => cancelReservation(current, key))
+  const cancel = async (key: string) => {
+    await cancelBooking(key)
     setNotice('Reservation cancelled. Its time slot is available again.')
   }
-  const updateRoom = (key: string, updated: Room) => setData(current => ({ ...current, inventory: { ...current.inventory, [key]: current.inventory[key].map(r => r.n === updated.n ? updated : r) } }))
   const mapLegend = thermal ? [['Optimal AC', '#10B981'], ['Outside range / crowded', '#F59E0B'], ['Locked', '#64748B']] : Object.values(statuses).map(s => [s.label, s.dot])
   const openReservations = (from: 'map' | 'campus-map') => { setNotice(''); go('my-bookings', { from }) }
   const openRoom = (code: string, directions = false) => {
@@ -367,32 +396,33 @@ export default function App() {
       <button className={`${secondary} mt-2 min-h-11 w-full`} onClick={() => go('map')}>End Navigation</button>
     </div>
   </div>
-  const bookingView = <div className="relative isolate flex min-h-full flex-col bg-[#e9f0fa] pt-20" onKeyDown={e => { if (e.key === 'Escape') go('map') }}>
+  const bookingView = <div className="relative isolate flex min-h-full flex-col bg-[#e9f0fa] pt-20" onKeyDown={e => { if (e.key === 'Escape' && !confirming) go('map') }}>
     <div aria-hidden="true" className="absolute inset-0 -z-20"><StatusBar/><div className="px-5"><Plan block={block} floor={floor} planRooms={planRooms} selected={room} statusFor={statusFor}/></div></div>
     <div className="absolute inset-0 -z-10 bg-[#142443]/35"/>
     <section aria-label="Instant booking drawer" className="mt-auto rounded-t-[29px] border border-slate-200 bg-white px-5 pt-3 pb-8 shadow-[0_-10px_30px_#14244333]">
-      <div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><span className="grid size-10 place-items-center rounded-xl bg-blue-50 text-blue-700"><Icon name="calendar" size={20}/></span><h2 className="text-[23px] font-extrabold tracking-[-.045em]">Instant Booking</h2></div><button aria-label="Close booking" className={iconButton} onClick={() => go('map')}><Icon name="close" size={18}/></button></div>
+      <div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><span className="grid size-10 place-items-center rounded-xl bg-blue-50 text-blue-700"><Icon name="calendar" size={20}/></span><h2 className="text-[23px] font-extrabold tracking-[-.045em]">Instant Booking</h2></div><button disabled={confirming} aria-label="Close booking" className={iconButton} onClick={() => go('map')}><Icon name="close" size={18}/></button></div>
       <div className="mt-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-3"><RoomTitle room={room} id={id} status={status}/><p className="mt-1 text-sm font-medium text-slate-600">Block {block} · Level {floor.slice(1)} · {room.cap} seats</p></div>
       <div className="mt-4"><h3 className="text-sm font-extrabold">Time-slot timeline</h3><div className="relative mt-3 h-5 overflow-hidden rounded-md bg-emerald-50" aria-label="Timeline from 8 AM to 8 PM"><div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0,transparent_calc(16.666%_-_1px),#a7c4bc_calc(16.666%_-_1px),#a7c4bc_16.666%)]"/>{blocks.map((b, i) => <span key={i} className="absolute inset-y-0 bg-[#fca5a5]" style={{ left: `${(b.start-480)/7.2}%`, width: `${(b.end-b.start)/7.2}%` }}/>)}
         <span className={`absolute inset-y-0 rounded-sm border-2 border-white ${clash && !confirmed ? 'bg-rose-700' : 'bg-blue-600'}`} style={{ left: `${(start-480)/7.2}%`, width: `${duration/7.2}%` }}/></div>
         <div className="mt-1 flex justify-between text-xs font-bold text-slate-600">{['8 AM','10 AM','12 PM','2 PM','4 PM','6 PM','8 PM'].map(t => <span key={t}>{t}</span>)}</div>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold text-slate-600">{[['Available','#10B981'],['Class / booked','#EF4444'],['Selected','#2563EB']].map(([t,c]) => <span key={t} className="flex items-center gap-1.5"><span className="size-2 rounded-full" style={{background:c}}/>{t}</span>)}</div>
       </div>
-      <label className="mt-3 flex items-center justify-between gap-2 text-sm font-extrabold">Start time<select disabled={confirmed} value={start} onChange={e => setStart(Number(e.target.value))} className="min-h-11 rounded-lg border border-slate-300 bg-white px-2 text-sm font-bold text-slate-800">{Array.from({ length: 48 }, (_, i) => 480 + i * 15).map(m => <option key={m} value={m}>{fmt(m)}</option>)}</select></label>
-      <div className="mt-2"><p className="mb-1 text-sm font-extrabold">Duration</p><div className="grid grid-cols-3 gap-2">{[30,60,120].map((d,i) => <button disabled={confirmed} key={d} aria-pressed={d === duration} onClick={() => setDuration(d)} className={`min-h-11 rounded-lg border text-sm font-extrabold ${d === duration ? 'border-blue-300 bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-700'}`}>{['30m','1h','2h'][i]}</button>)}</div></div>
+      <label className="mt-3 flex items-center justify-between gap-2 text-sm font-extrabold">Start time<select disabled={confirmed || confirming} value={start} onChange={e => { setBookingError(''); setStart(Number(e.target.value)) }} className="min-h-11 rounded-lg border border-slate-300 bg-white px-2 text-sm font-bold text-slate-800">{Array.from({ length: 48 }, (_, i) => 480 + i * 15).map(m => <option key={m} value={m}>{fmt(m)}</option>)}</select></label>
+      <div className="mt-2"><p className="mb-1 text-sm font-extrabold">Duration</p><div className="grid grid-cols-3 gap-2">{[30,60,120].map((d,i) => <button disabled={confirmed || confirming} key={d} aria-pressed={d === duration} onClick={() => { setBookingError(''); setDuration(d) }} className={`min-h-11 rounded-lg border text-sm font-extrabold ${d === duration ? 'border-blue-300 bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-700'}`}>{['30m','1h','2h'][i]}</button>)}</div></div>
       <div aria-live="polite" className={`mt-3 flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold ${!confirmed && clash ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-800'}`}><Icon name={!confirmed && clash ? 'clock' : 'check'} size={18}/>{confirmed ? `Reserved · ${fmt(start)} – ${fmt(start + duration)}` : clash || 'No timetable or booking clash'}</div>
-      <button disabled={!confirmed && !!clash} onClick={confirmed ? () => openReservations('map') : confirm} className={`${primary} mt-3 min-h-[50px] w-full disabled:bg-slate-300 disabled:text-slate-700`}>{confirmed ? 'View My Reservations' : 'Confirm Reservation'}<Icon name={confirmed ? 'arrow' : 'check'} size={18}/></button>
+      {bookingError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-sm font-bold text-rose-800">{bookingError}</p>}
+      <button disabled={confirming || (!confirmed && !!clash)} onClick={confirmed ? () => openReservations('map') : confirm} className={`${primary} mt-3 min-h-[50px] w-full disabled:bg-slate-300 disabled:text-slate-700`}>{confirming ? 'Reserving…' : confirmed ? 'View My Reservations' : 'Confirm Reservation'}<Icon name={confirmed ? 'arrow' : 'check'} size={18}/></button>
     </section>
   </div>
   const myBookings = <div className="min-h-full bg-[#eef3fa] px-4 py-6 text-slate-900">
     <button className={secondary} onClick={() => go(bookingsFrom)}><Icon name="back" size={18}/>{bookingsFrom === 'map' ? 'Booking Demo' : 'Campus Map'}</button>
-    <h1 className="mt-4 text-3xl font-extrabold tracking-[-.045em]">My Reservations</h1><p className="mt-1 text-sm text-slate-600">View or cancel your demo room bookings.</p>
+    <h1 className="mt-4 text-3xl font-extrabold tracking-[-.045em]">My Reservations</h1><p className="mt-1 text-sm text-slate-600">View or cancel your room bookings.</p>
     {notice && <p role="status" className="mt-3 rounded-lg bg-blue-50 p-3 text-sm font-bold text-blue-900">{notice}</p>}
-    <section aria-label="Your bookings" className="mt-4 rounded-2xl border border-slate-200 bg-white px-4 py-2"><ReservationList entries={reservations.filter(r => r.owner === student)} cancel={cancel} openRoom={openRoom}/></section>
+    <section aria-label="Your bookings" className="mt-4 rounded-2xl border border-slate-200 bg-white px-4 py-2"><ReservationList entries={reservations.filter(r => r.owner === user?.id)} cancel={cancel} openRoom={openRoom}/></section>
     <button className={`${primary} mt-4 w-full`} onClick={() => go('map', { reservation: undefined })}>Find another room <Icon name="arrow" size={17}/></button>
   </div>
   const content: Record<Screen, ReactNode> = {
-    login: <Login enter={enter}/>,
+    login: <Login enter={enter} serverError={session.error}/>,
     'campus-map': <CampusMap initialFloor={floorId} selectedPlace={navigation.place} selectPlace={(place, nextFloor) => go('campus-map', { floor: nextFloor, place }, true)} openBookingDemo={nextFloor => { setFilter('All'); go('map', { floor: nextFloor, room: 4, reservation: undefined }) }} openReservations={nextFloor => { setNotice(''); go('my-bookings', { floor: nextFloor, from: 'campus-map' }) }} signOut={signOut}/>,
     map: mapView,
     route: routeView,
@@ -402,9 +432,10 @@ export default function App() {
   }
   return <div className="grid min-h-dvh place-items-center bg-[#eaf0f8] text-[#0F172A]">
     <main key={screen} data-app-screen={screen} ref={frame} tabIndex={-1} className="relative h-[min(844px,100dvh)] w-full max-w-[390px] overflow-x-hidden overflow-y-auto overscroll-y-contain bg-white [scroll-padding-block:4rem] focus:outline-none min-[410px]:rounded-[24px] min-[410px]:shadow-[0_8px_36px_#1e3a5f29]">
-      {!saved && <p role="status" className="bg-amber-50 p-3 text-sm font-semibold text-amber-900">Browser storage is unavailable. Changes will last until this page closes.</p>}
+      {actionError && <p role="alert" className="bg-rose-50 p-3 text-sm font-semibold text-rose-800">{actionError}</p>}
+      {user && screen !== 'login' && <p className="border-b border-slate-100 bg-white px-4 py-2 text-xs font-semibold text-slate-600">{user.name} · {user.matricNo}</p>}
       {role === 'Faculty Admin' && screen !== 'admin' && screen !== 'login' && <div className="flex items-center justify-between gap-2 border-b border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-900"><span>Student preview</span><button className="min-h-11 rounded-lg px-3 underline" onClick={() => go('admin')}>Return to Admin</button></div>}
-      {content[screen]}
+      {session.loading || (user && dataLoading && !dataError) ? <p role="status" className="p-8 text-center font-semibold text-slate-600">Loading your account…</p> : user && dataError ? <div className="p-6"><p role="alert" className="text-sm text-rose-800">{dataError}</p><button className={`${secondary} mt-4`} onClick={() => void refresh().catch(problem => setActionError(problem.message))}>Try again</button></div> : content[screen]}
     </main>
   </div>
 }

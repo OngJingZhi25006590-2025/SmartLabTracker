@@ -1,47 +1,103 @@
-# Smart Lab Tracker
+# Smart Lab Tracker — FSKTM
 
-The exported Figma Make React app, with connected screens and working local demo flows.
+React + Vite frontend with a Node.js server and a SQLite account/booking database.
 
 ## Run locally
 
-Use Node.js 22.18+ (Node 24 recommended).
+Use Node.js **22.18+**, preferably Node 24.
 
 ```sh
 npm install
 npm run dev
 ```
 
-Open http://localhost:8443. Expand **Demo Quick-Login** and choose **Student** or **Faculty Admin**. The regular sign-in form accepts any nonempty demo identifier and password as a student; credentials are never stored or sent anywhere.
+Open **http://localhost:8443/SmartLabTracker/fsktm/**. The root address redirects to this path. Development startup creates the database and adds the testing accounts below if they do not already exist. Set `SEED_TEST_USERS=0` to disable automatic testing-account creation.
+
+The password placeholder is **Enter your password**. Sign-in checks the database; there is no Quick-Login button or arbitrary-password bypass.
+
+## Testing accounts
+
+These are intentionally published example credentials, not a university student roster.
+
+| Matric number | Password | Account |
+| --- | --- | --- |
+| 25006590 | SmartLab1 | Test Student 1 |
+| 25006591 | SmartLab2 | Test Student 2 |
+| 25006592 | SmartLab3 | Test Student 3 |
+| 90000001 | FacultyLab1 | Test Faculty Admin |
+
+The student examples also accept `<matric number>@siswa.um.edu.my`. This is an alias in this database; the app does not authenticate against the university email service.
+
+```sh
+npm run db:seed
+```
+
+This command adds missing examples without resetting an existing account's password or role. Production startup does **not** seed these accounts unless `SEED_TEST_USERS=1` is explicitly set.
+
+## Database and adding the matric-number list
+
+The database is created at **`data/smartlab.sqlite`**. Set `SMARTLAB_DB_PATH` to use another persistent location. Its tables contain:
+
+- `users`: unique matric number, optional unique email, name, salted password hash, role, active flag, and creation time.
+- `sessions`: hashed session tokens, user IDs, and expiry times.
+- `login_attempts`: sign-in rate-limit counters.
+- `app_state`: shared room inventory and reservations, updated inside SQLite transactions.
+
+Only the four examples above are included. To add your authorized matric-number list, put the records in a private JSON file outside the repository:
+
+```json
+[
+  {
+    "matricNo": "25006593",
+    "name": "Example Student",
+    "password": "ChooseAUniquePassword",
+    "email": "25006593@siswa.um.edu.my",
+    "role": "Student"
+  }
+]
+```
+
+```sh
+npm run db:import -- "C:/private/private-accounts.json"
+```
+
+Roles are `Student` or `Faculty Admin`; omitted roles default to `Student`. Existing matric numbers are skipped, and passwords are hashed before insertion. Database files and files named `private-accounts*.json` are excluded from Git. No database file is published with the source.
+
+Passwords use salted scrypt with N=131072, r=8, p=1, following the [OWASP password-storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html). Sessions use HttpOnly, SameSite cookies and expire after eight hours. Logout invalidates the server session. Roles and reservation ownership are enforced by the server.
+
+## Connected screens
+
+- Sign in → campus maps and searchable directory → booking schematic on the selected floor → room details → indoor guidance or booking → confirmation → My Reservations.
+- My Reservations shows the signed-in account's reservations. Accounts can cancel their own reservations; faculty admins can manage all reservations.
+- Admins can edit rooms and floor layouts, filter the sample timetable, preview the selected room as a student, and return to Admin.
+- Screen, floor, room, booking time, indoor route step, and admin section remain in the URL. Back/Forward, refresh, and signed-out deep links work.
+- Bookings and room edits are shared through SQLite. Screens refresh when the window regains focus. The server checks the latest booking state before confirming a reservation.
+
+## Build, test, and run the server
 
 ```sh
 npm run typecheck
 npm test
 npm run build
+npm start
 ```
 
-## Connected flows
+`npm start` serves the app and API at **`/SmartLabTracker/fsktm/`**, on port 8443 by default. `PORT` and `HOST` configure the listener. Behind an HTTPS proxy, set `PUBLIC_ORIGIN` to the external origin, such as `https://your-host.example` (without a trailing slash), so origin checks and Secure cookies match the public address. Keep `SMARTLAB_DB_PATH` on persistent storage and use a fresh production database populated with your private account list.
 
-- Student: sign in → campus map and searchable directory → booking demo on the selected floor → room details → wayfinding or instant booking → confirmation → My Reservations.
-- Reservations: view the correct room, navigate to it, cancel a booking to release the slot, or find another room.
-- Admin: manage room details and schematic layouts, browse reservations and the sample timetable, preview student screens, and return to Admin without signing out.
-- URLs retain the current screen, floor, room, booking time, route step, and admin section. Browser Back/Forward and refreshing direct links work. A signed-out deep link asks for demo sign-in first.
-- Bookings and room edits are saved in this browser's local storage. The selected demo role lasts for the current browser tab. If storage is blocked, the app continues in memory and displays a notice.
+This version needs the Node.js server. Uploading only `dist` to static hosting does not provide the account/database API. The `.figma` assets are retained, but a static Figma-published preview cannot run this backend.
 
-## Demo scope
+## Room-data scope
 
-This export uses fictional booking rooms, schedules, temperatures, occupancy, and indoor directions. The full faculty directory keeps its original campus room labels; its booking links open the separate booking schematic on the same floor. Campus labels are not silently assigned to fictional rooms.
+Account sign-in and database storage are implemented. Availability, schedules, temperatures, occupancy, and indoor directions still use the sample dataset from the export. The full campus directory retains its original labels and opens the separate booking schematic on the same floor.
 
-The demo day is fixed at **1:00 PM**, with booking hours **8:00 AM–8:00 PM**. New reservations start at 1:00 PM or later, on quarter-hour boundaries, for 30, 60, or 120 minutes. Classes, existing bookings, locked rooms, and staff-marked occupied rooms block conflicting bookings.
+The sample day is fixed at **1:00 PM**, with booking hours ending at **8:00 PM**. New bookings use quarter-hour start times and durations of 30, 60, or 120 minutes. Classes, overlapping reservations, locked rooms, and staff-marked occupied rooms block conflicting bookings.
 
-Data is local to this browser, not shared between devices. Production university login, permissions, live sensor data, and shared reservations require a backend with server-side authorization and transactional conflict checks. Demo role selection is not authentication.
+## Source files
 
-## Main source files
-
-- `src/App.tsx`: screens and connected actions.
-- `src/CampusMap.tsx`: faculty floor maps and searchable directory.
-- `src/model.ts`: demo data, validation, booking and cancellation rules.
-- `src/navigation.ts`: validated URL routes.
-- `src/hooks.ts`: navigation, saved data, and demo session hooks.
-- `tests/flows.test.mjs`: booking lifecycle and direct-link regression tests.
-
-The original `.figma` directory and Vite integration are retained for importing the project back into Figma Make. For deployment, run `npm run build` and host `dist`; hash URLs do not need server rewrite rules.
+- `src/App.tsx`, `src/CampusMap.tsx`: screens and actions.
+- `src/api.ts`, `src/hooks.ts`: account sessions and API-backed state.
+- `src/model.ts`, `src/navigation.ts`: room rules and URL routes.
+- `server/database.mjs`, `server/backend.mjs`: SQLite schema, hashing, sessions, API, and permissions.
+- `server/start.mjs`: production HTTP server.
+- `scripts/seed-users.mjs`, `scripts/import-users.mjs`: account setup.
+- `tests/accounts.test.mjs`, `tests/flows.test.mjs`: account, permission, booking, and routing tests.

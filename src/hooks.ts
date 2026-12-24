@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { defaultNavigation, navigationHash, parseNavigation, type Navigation } from './navigation'
-import { createAppData, isAppData, type AppData } from './model'
+import { createAppData, isAppData, type AppData, type Room, type BookingRequest } from './model'
+import { apiRequest, type User } from './api'
 
 export function useNavigation() {
   const [navigation, setNavigation] = useState(() => parseNavigation(window.location.hash))
@@ -21,41 +22,74 @@ export function useNavigation() {
   return [navigation, navigate] as const
 }
 
-const dataKey = 'smart-lab-tracker:data:v1'
-export function useAppData() {
-  const [data, setData] = useState<AppData>(() => {
-    try {
-      const saved: unknown = JSON.parse(window.localStorage.getItem(dataKey) ?? 'null')
-      if (isAppData(saved)) return saved
-    } catch { /* Missing, invalid, or unavailable storage uses the demo seed. */ }
-    return createAppData()
-  })
-  const [saved, setSaved] = useState(true)
+const emptyData = createAppData()
+export function useAppData(user: User | null) {
+  const [snapshot, setSnapshot] = useState<{ userId: string; data: AppData } | null>(null)
+  const [error, setError] = useState('')
+  const userId = user?.id
+  const refresh = useCallback(async () => {
+    if (!userId) return
+    const result = await apiRequest<{ state: AppData }>('/state')
+    if (!isAppData(result.state)) throw new Error('The saved room data is invalid.')
+    setSnapshot({ userId, data: result.state })
+    setError('')
+  }, [userId])
   useEffect(() => {
+    if (!userId) { setSnapshot(null); setError(''); return }
+    let active = true
+    const load = () => {
+      void apiRequest<{ state: AppData }>('/state').then(result => {
+        if (!isAppData(result.state)) throw new Error('The saved room data is invalid.')
+        if (active) { setSnapshot({ userId, data: result.state }); setError('') }
+      }).catch(problem => { if (active) setError(problem.message) })
+    }
+    load()
+    window.addEventListener('focus', load)
+    return () => { active = false; window.removeEventListener('focus', load) }
+  }, [userId])
+  async function mutate(path: string, method: string, body?: unknown) {
     try {
-      window.localStorage.setItem(dataKey, JSON.stringify(data))
-      setSaved(true)
-    } catch { setSaved(false) }
-  }, [data])
-  return [data, setData, saved] as const
+      const result = await apiRequest<{ state: AppData; key?: string }>(path, method, body)
+      if (!userId || !isAppData(result.state)) throw new Error('The saved room data is invalid.')
+      setSnapshot({ userId, data: result.state })
+      return result
+    } catch (problem) {
+      await refresh().catch(() => {})
+      throw problem
+    }
+  }
+  return {
+    data: snapshot && snapshot.userId === userId ? snapshot.data : emptyData,
+    loading: !!userId && snapshot?.userId !== userId,
+    error, refresh,
+    book: (request: BookingRequest) => mutate('/reservations', 'POST', request),
+    cancel: async (key: string) => { await mutate(`/reservations/${encodeURIComponent(key)}/cancel`, 'POST') },
+    updateRoom: async (floor: string, item: Room) => { await mutate(`/rooms/${floor}/${item.n}`, 'PATCH', item) },
+  }
 }
 
-export type Role = 'Student' | 'Faculty Admin'
-export function useDemoSession() {
-  const [role, setRole] = useState<Role | null>(() => {
-    try {
-      const saved = window.sessionStorage.getItem('smart-lab-tracker:role')
-      return saved === 'Student' || saved === 'Faculty Admin' ? saved : null
-    } catch { return null }
-  })
-  const updateRole = (next: Role | null) => {
-    setRole(next)
-    try {
-      if (next) window.sessionStorage.setItem('smart-lab-tracker:role', next)
-      else window.sessionStorage.removeItem('smart-lab-tracker:role')
-    } catch { /* The demo remains usable when browser storage is disabled. */ }
+export function useSession() {
+  const [user, setUser] = useState<User | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let active = true
+    const expired = () => { setUser(null); setLoading(false) }
+    window.addEventListener('smartlab:session-expired', expired)
+    void apiRequest<{ user: User | null }>('/session').then(result => {
+      if (active) setUser(result.user)
+    }).catch(problem => { if (active) setError(problem.message) }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false; window.removeEventListener('smartlab:session-expired', expired) }
+  }, [])
+  return {
+    user, loading, error,
+    signIn: async (identifier: string, password: string) => {
+      const result = await apiRequest<{ user: User }>('/login', 'POST', { identifier, password })
+      setUser(result.user); setError('')
+      return result.user
+    },
+    signOut: async () => { await apiRequest('/logout', 'POST'); setUser(null); setError('') },
   }
-  return [role, updateRole] as const
 }
 
 export { defaultNavigation }

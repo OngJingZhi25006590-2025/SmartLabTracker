@@ -1,6 +1,6 @@
 {
   "title": "Smart Lab Tracker",
-  "description": "Helps university students and faculty find rooms, check live occupancy and temperature, navigate indoor routes, and book available spaces.",
+  "description": "FSKTM account sign-in, faculty floor maps, indoor guidance, and space reservations.",
   "robots": {
     "index": false
   },

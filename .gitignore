@@ -1,5 +1,11 @@
 node_modules/
 .npm-cache/
+data/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+private-accounts*.json
 dist/
 build/
 .cache/

@@ -14,7 +14,7 @@ const rooms: Room[] = [
   { n: 5, kind: 'Discussion', label: 'Project Room', status: 'available', temp: 23.2, people: 2, cap: 10, x: 114, y: 145, w: 72, h: 73 },
   { n: 6, kind: 'Lab', label: 'Research Lab', status: 'locked', temp: 24, people: 0, cap: 16, x: 256, y: 145, w: 63, h: 73 },
 ]
-type Reservation = { key: string; id: string; start: number; end: number; owner: string; cancelled?: boolean }
+type Reservation = { key: string; id: string; start: number; end: number; owner: string; ownerName?: string; cancelled?: boolean }
 const student = 'Demo student'
 const demoTime = 780
 const floorIds = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3']
@@ -68,9 +68,9 @@ export function bookingProblem(data: AppData, request: BookingRequest): string {
   return overlap ? `${'code' in overlap ? 'Class' : 'Reservation'} clash · ${fmt(overlap.start)} – ${fmt(overlap.end)}` : ''
 }
 
-export function reserve(data: AppData, request: BookingRequest, key: string): AppData {
+export function reserve(data: AppData, request: BookingRequest, key: string, owner = student): AppData {
   if (data.reservations.some(r => r.key === key) || bookingProblem(data, request)) return data
-  return { ...data, reservations: [...data.reservations, { key, id: request.id, start: request.start, end: request.start + request.duration, owner: student }] }
+  return { ...data, reservations: [...data.reservations, { key, id: request.id, start: request.start, end: request.start + request.duration, owner }] }
 }
 
 export function cancelReservation(data: AppData, key: string): AppData {

@@ -30,8 +30,8 @@ export default function RouteView({ data, origin, destination, accessible, index
   const box=floor?bounds(toPoints(floor.outline)):[0,0,1000,1000]
   const segments:typeof choices[]=[]
   if(route) for(const node of route.nodes){if(node.floor===viewFloor){if(!segments.length||segments[segments.length-1].length===0)segments.push([]);segments[segments.length-1].push(node)}else if(segments.length&&segments[segments.length-1].length)segments.push([])}
-  return <div className="min-h-full bg-[#f7f9fc] p-4 min-[900px]:p-7">
-    <button className={button} onClick={onBack}>← Back to map</button><h1 className="mt-4 text-3xl font-extrabold">Indoor directions</h1><p className="mt-2 text-sm leading-6 text-slate-600">Choose your starting point. Routes use a simulated corridor graph, including stairs, lifts, and bridges.</p>
+  return <div className="app-page page-content">
+    <button className={`${button} self-start`} onClick={onBack}>← Back to map</button><h1 className="page-title mt-4">Indoor directions</h1><p className="mt-2 text-sm leading-6 text-slate-600">Choose your starting point. Routes use a simulated corridor graph, including stairs, lifts, and bridges.</p>
     <div className="mt-4 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 min-[900px]:grid-cols-2">
       <label className="text-sm font-bold">Start point<select className={field} value={origin} onChange={event=>onChange(event.target.value,destination,accessible)}>{choices.map(node=><option key={node.id} value={node.id}>{node.floor} · {node.label}</option>)}</select></label>
       <label className="text-sm font-bold">Destination<select className={field} value={destination} onChange={event=>onChange(origin,event.target.value,accessible)}>{choices.map(node=><option key={node.id} value={node.id}>{node.floor} · {node.label}</option>)}</select></label>
@@ -41,7 +41,7 @@ export default function RouteView({ data, origin, destination, accessible, index
     {error&&<p role="alert" className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">{error} Try another start point or change the stairs preference.</p>}
     {route&&!loading&&<>
       <div className="mt-4 flex flex-wrap gap-2 text-sm font-bold"><span className="rounded-full bg-blue-50 px-3 py-2 text-blue-800">≈ {route.meters} m · {Math.max(1,Math.ceil(route.seconds/60))} min</span><span className="rounded-full bg-slate-100 px-3 py-2 text-slate-600">Simulated route</span></div>
-      <div className="mt-4 grid items-start gap-4 min-[900px]:grid-cols-2"><section className="rounded-2xl border border-slate-200 bg-white p-4">
+      <div className="page-grid mt-5"><section className="rounded-2xl border border-slate-200 bg-white p-4">
         <label className="text-sm font-bold">View route floor<select className={field} value={viewFloor} onChange={event=>setViewFloor(event.target.value)}>{[...new Set(route.nodes.map(n=>n.floor))].map(id=><option key={id} value={id}>{floorName(id as FloorId)}</option>)}</select></label>
         {floor&&<svg role="img" aria-label={`Route diagram for ${floorName(viewFloor as FloorId)}`} viewBox={`${box[0]-30} ${box[1]-30} ${box[2]-box[0]+60} ${box[3]-box[1]+60}`} className="mt-3 h-[340px] w-full rounded-xl bg-blue-50">
           <polygon points={pointString(floor.outline)} fill="white" stroke="#94a3b8" strokeWidth="2"/>

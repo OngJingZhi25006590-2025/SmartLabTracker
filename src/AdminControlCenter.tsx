@@ -39,9 +39,9 @@ export default function AdminControlCenter({ data, platform, tab, onTab, command
     const csv=[['Room','Name','Scheduled minutes','Utilization %','Bookings','Occupancy','Capacity','Data source'],...admin!.analytics.map(row=>[row.roomId,row.label,row.reservedMinutes,row.utilization,row.bookings,row.occupancy,row.capacity,'Simulated'])].map(row=>row.map(escape).join(',')).join('\r\n')
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='fsktm-simulated-utilization.csv';a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000)
   }
-  return <div className="min-h-full bg-[#f7f9fc] p-4 text-slate-900 min-[900px]:p-7">
-    <button className={button} onClick={onBack}>← Faculty workspace</button>
-    <div className="mt-4 flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-3xl font-extrabold">Campus operations</h1><p className="mt-2 text-sm leading-6 text-slate-600">Manage schedules, access, maintenance, and room conditions.</p></div><span className="rounded-full bg-blue-50 px-3 py-2 text-xs font-extrabold text-blue-800">SIMULATED · {fmt(now)}</span></div>
+  return <div className="app-page page-content text-slate-900">
+    <button className={`${button} self-start`} onClick={onBack}>← Faculty workspace</button>
+    <div className="mt-4 flex flex-wrap items-start justify-between gap-3"><div><h1 className="page-title">Campus operations</h1><p className="mt-2 text-sm leading-6 text-slate-600">Manage schedules, access, maintenance, and room conditions.</p></div><span className="rounded-full bg-blue-50 px-3 py-2 text-xs font-extrabold text-blue-800">SIMULATED · {fmt(now)}</span></div>
     <nav aria-label="Operations sections" className="sticky top-0 z-10 mt-5 flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1">{tabs.map(item=><button key={item} aria-current={tab===item?'page':undefined} onClick={()=>{onTab(item);setMessage('')}} className={`min-h-11 flex-1 rounded-lg px-3 text-sm font-bold ${tab===item?'bg-blue-600 text-white':'text-slate-600 hover:bg-slate-50'}`}>{item}</button>)}</nav>
     {message&&<p role="status" className="mt-3 rounded-xl bg-blue-50 p-3 text-sm text-blue-900">{message}</p>}
     {tab==='Overview'&&<>

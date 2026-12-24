@@ -60,21 +60,9 @@ function Login({ enter, serverError }: { enter: (identifier: string, password: s
     try { await enter(identifier.trim(), password) }
     catch (problem) { setError(problem instanceof Error ? problem.message : 'Unable to sign in. Please try again.'); setBusy(false) }
   }
-  return <div className="relative flex min-h-full flex-col bg-white">
-    <div className="pointer-events-none absolute inset-x-0 top-0 h-[362px] overflow-hidden bg-linear-to-b from-[#edf4ff] via-[#f5f8ff] to-white">
-      <svg className="absolute -right-[28px] top-1 text-blue-200/65" width="238" height="236" viewBox="0 0 238 236" fill="none" stroke="currentColor" aria-hidden="true">
-        <path d="m163-12 98 57-98 57-98-57 98-57Zm0 30 98 57-98 57-98-57 98-57Zm0 30 98 57-98 57-98-57 98-57Zm0 30 98 57-98 57-98-57 98-57Zm0 30 98 57-98 57-98-57 98-57ZM65 45v120m98-120v177m98-177v120M114 17v176m98-176v176"/>
-        <path d="m114 73 49-28 49 28-49 29Z" fill="#dbeafe" opacity=".55"/>
-      </svg>
-    </div>
-    
-    <div className="relative px-7 pt-8">
-      <Brand/>
-      <p className="mt-5 text-sm font-extrabold tracking-[.15em] text-blue-700">FSKTM</p>
-      <h1 className="mt-2 text-[37px] leading-[1.06] font-extrabold tracking-[-.055em]">Smart Lab &<br/>Space Tracker</h1>
-      <p className="mt-4 max-w-[294px] text-[15px] leading-6 text-slate-600">Find, navigate and book spaces across your faculty, all in one place.</p>
-    </div>
-    <form onSubmit={submit} className="relative mt-6 space-y-3 px-7">
+  return <div className="app-page"><div className="page-content grid content-center items-center gap-6 min-[900px]:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] min-[900px]:gap-8">
+    <section><Brand/><p className="mt-5 text-xs font-extrabold tracking-[.12em] text-blue-700">FSKTM CAMPUS</p><h1 className="page-title mt-2">Smart Lab &amp; Space Tracker</h1><p className="mt-3 max-w-md text-sm leading-6 text-slate-600">Find, navigate and book spaces across your faculty, all in one place.</p></section>
+    <form onSubmit={submit} className="page-card space-y-3 min-[900px]:p-6">
       <label className="block text-sm font-bold">Matric No. / Siswamail
         <span className="mt-2 flex min-h-[52px] items-center gap-3 rounded-xl border border-slate-300 bg-white px-3 text-slate-600"><Icon name="mail" size={19}/><input required maxLength={254} disabled={busy} value={identifier} onChange={e => setIdentifier(e.target.value)} autoComplete="username" autoCapitalize="none" className="w-full min-w-0 py-3 text-sm text-slate-900 placeholder:text-slate-500" placeholder="Enter matric no. or email"/></span>
       </label>
@@ -84,8 +72,7 @@ function Login({ enter, serverError }: { enter: (identifier: string, password: s
       {(error || serverError) && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-800">{error || serverError}</p>}
       <button disabled={busy} className={`${primary} mt-5 min-h-[52px] w-full disabled:opacity-60`} type="submit">{busy ? 'Signing in…' : 'Sign In'} <Icon name="arrow" size={17}/></button>
     </form>
-    <div className="mt-auto h-8"/>
-  </div>
+  </div></div>
 }
 
 function Plan({ block, floor, selected, select, thermal = false, filter = 'All', routeStep, statusFor, tall = false, planRooms, comfortFor }: {
@@ -97,7 +84,7 @@ function Plan({ block, floor, selected, select, thermal = false, filter = 'All',
   const targetX = selected ? selected.x + selected.w / 2 : 220
   const targetY = selected ? (upper ? selected.y + selected.h - 7 : selected.y + 9) : routeY
   const currentY = [228, 174, routeY][routeStep ?? 0]
-  return <svg role="group" aria-label={`Schematic floor plan, Block ${block}, ${floor}`} viewBox="0 19 342 246" className={`w-full ${tall ? 'max-h-[225px]' : 'max-h-[213px]'}`} fontFamily="inherit">
+  return <svg role="group" aria-label={`Schematic floor plan, Block ${block}, ${floor}`} viewBox="0 19 342 246" className={`w-full ${tall ? 'max-h-[225px] min-[900px]:max-h-[410px]' : 'max-h-[213px] min-[900px]:max-h-[410px]'}`} fontFamily="inherit">
     <rect x="18" y="41" width="306" height="182" rx="4" fill="#fff" stroke="#8da1ba" strokeWidth="2"/>
     <path d="M189 138h63v100h-63z" fill="white" stroke="#8da1ba" strokeWidth="2"/>
     <path d="M19 113h304v29H19zM188 140h65v19h-65z" fill="#e8eef7"/>
@@ -153,9 +140,9 @@ function ReservationList({ entries, cancel, openRoom, emptyMessage = 'No booking
   </li>)}</ul> : <p role="status" className="rounded-xl bg-slate-50 p-5 text-sm leading-6 text-slate-600">{emptyMessage}</p>}</>
 }
 
-function AdminWorkspace({ inventory, reservations, update, cancel, signOut, preview, openRoom, view, setView, floorId, roomNo, changeSelection, schedule, operations }: {
+function AdminWorkspace({ inventory, reservations, update, cancel, preview, openRoom, view, setView, floorId, roomNo, changeSelection, schedule, operations }: {
   inventory: Record<string, Room[]>; reservations: Reservation[];
-  update: (floorId: string, item: Room) => Promise<void>; cancel: (key: string) => Promise<void>; signOut: () => void;
+  update: (floorId: string, item: Room) => Promise<void>; cancel: (key: string) => Promise<void>;
   preview: () => void; openRoom: (id: string, navigate?: boolean) => void;
   view: AdminSection; setView: (view: AdminSection) => void;
   floorId: string; roomNo: number; changeSelection: (floor: string, room: number) => void;
@@ -190,26 +177,14 @@ function AdminWorkspace({ inventory, reservations, update, cancel, signOut, prev
     catch (problem) { setMessage(problem instanceof Error ? problem.message : 'Unable to save this room.') }
     finally { setSaving(false) }
   }
-  return <div className="min-h-full bg-[#eef3fa] text-[#0f172a]">
-    <header className="border-b border-slate-200 bg-white"><div className="flex items-center justify-between gap-3 px-4 py-4">
-      <div className="flex min-w-0 items-center gap-3"><Brand small/><div><p className="text-sm font-extrabold tracking-[.08em] text-blue-700">FSKTM CAMPUS</p><p className="text-sm font-bold text-slate-600">Space Tracker</p></div></div>
-      <button className={secondary} onClick={signOut}>Sign Out</button>
-    </div></header>
-    <div className="px-4 py-5">
-      <section className="relative isolate overflow-hidden rounded-2xl bg-[#11234a] px-5 py-6 text-white">
-        <svg aria-hidden="true" viewBox="0 0 240 180" className="pointer-events-none absolute right-0 bottom-0 -z-10 h-full w-1/2 text-blue-400/30" fill="none" stroke="currentColor"><path d="m172 8 96 53-96 53-96-53 96-53Zm0 23 96 53-96 53-96-53 96-53Zm0 23 96 53-96 53-96-53 96-53Zm0 23 96 53-96 53-96-53 96-53ZM76 61v69m96-61v107m48-141v121m-96-121v121"/></svg>
-        <span className="inline-flex items-center gap-2 rounded-full bg-blue-950 px-3 py-1 text-xs font-extrabold text-blue-100"><span className="size-2 rounded-full bg-emerald-400"/> FACULTY WORKSPACE</span>
-        <h1 className="mt-3 text-3xl font-extrabold tracking-[-.045em]">Faculty Admin</h1>
-        <p className="mt-2 text-sm leading-6 text-blue-100">Manage rooms, bookings, and layouts. Changes are saved in the database and appear in the student view.</p>
-        <button className={`${secondary} mt-4`} onClick={preview}>Preview Student View <Icon name="arrow" size={17}/></button>
-        <button className={`${secondary} mt-3`} onClick={()=>operations()}>Operations & analytics <Icon name="arrow" size={17}/></button>
-      </section>
+  return <div className="app-page"><div className="page-content">
+      <p className="text-xs font-extrabold tracking-[.12em] text-blue-700">FACULTY WORKSPACE</p><h1 className="page-title mt-1">Faculty Admin</h1><p className="mt-1 text-sm leading-6 text-slate-600">Manage rooms, bookings, and layouts. Changes are saved in the database and appear in the student view.</p><div className="mt-4 flex flex-wrap gap-2"><button className={secondary} onClick={preview}>Preview Student View <Icon name="arrow" size={17}/></button><button className={secondary} onClick={()=>operations()}>Operations & analytics <Icon name="arrow" size={17}/></button></div>
       <div className="mt-4 grid grid-cols-3 gap-2">{[
         ['Rooms', Object.values(inventory).reduce((n, g) => n + g.length, 0)],
         ['Active bookings', active.length],
         ['Sample classes', schedule.length],
       ].map(([label, value]) => <div key={label} className="rounded-xl border border-slate-200 bg-white p-3"><p className="text-xl font-extrabold">{value}</p><p className="text-sm font-semibold text-slate-600">{label}</p></div>)}</div>
-      <nav aria-label="Admin sections" className="sticky top-0 z-10 mt-5 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1">
+      <nav aria-label="Admin sections" className="sticky top-0 z-10 mt-5 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1 min-[900px]:grid-cols-4">
         {adminSections.map(([label, icon]) => <button key={label} aria-current={view === label ? 'page' : undefined} onClick={() => { setView(label); setMessage('') }} className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-extrabold ${view === label ? 'bg-blue-50 text-blue-800' : 'text-slate-600 hover:bg-slate-50'}`}><Icon name={icon} size={17}/>{label}</button>)}
       </nav>
       <section className="mt-4 rounded-2xl border border-slate-200 bg-white p-4">
@@ -221,7 +196,7 @@ function AdminWorkspace({ inventory, reservations, update, cancel, signOut, prev
             <label className="min-w-0 text-sm font-bold">Floor<select className={field} value={floorId} onChange={e => { changeSelection(e.target.value, roomNo); setMessage('') }}>{floorIds.map(f => <option key={f} value={f}>Block {f[0]} · L{f[1]}</option>)}</select></label>
             <label className="min-w-0 text-sm font-bold">Room<select className={field} value={roomNo} onChange={e => { changeSelection(floorId, Number(e.target.value)); setMessage('') }}>{list.map(r => <option key={r.n} value={r.n}>{codeFor(floorId, r)} · {r.label}</option>)}</select></label>
           </div>
-          <div className="mt-4 grid items-start gap-4">
+          <div className={`mt-4 grid items-start gap-4 ${isMap ? 'min-[900px]:grid-cols-2' : ''}`}>
             {isMap && <div className="min-w-0 rounded-xl border border-[#dce6f3] bg-[#edf3fb] bg-[radial-gradient(#afc2da_0.8px,transparent_0.8px)] bg-size-[12px_12px] p-3"><div className="mb-2 text-sm font-extrabold text-slate-700">Block {floorId[0]} · Level {floorId[1]}</div><Plan block={floorId[0]} floor={`L${floorId[1]}`} planRooms={list} selected={selected} select={r => { changeSelection(floorId, r.n); setMessage('') }} statusFor={r => r.status} tall/></div>}
             <form className="grid min-w-0 grid-cols-2 gap-3 rounded-xl border border-slate-200 p-3" key={`${view}-${floorId}-${roomNo}`} onSubmit={save}>
               {isMap ? ([['x', 'Horizontal position', 23, 263], ['y', 'Vertical position', selected.y < 120 ? 46 : 145, selected.y < 120 ? 64 : 171], ['w', 'Room width', 56, 130], ['h', 'Room height', 47, 73]] as const).map(([key, label, min, max]) => <label key={key} className="min-w-0 text-sm font-bold">{label}<input className={field} name={key} type="number" min={min} max={max} required defaultValue={selected[key]}/></label>) : <>
@@ -380,24 +355,15 @@ export default function App() {
     if(next)openBookingFor(idFor(next));else setBookingError('No other bookable rooms on this floor. Choose another floor to continue.')
   }
 
-  const mapView = <div className="relative flex min-h-full flex-col bg-[#F8FAFC]">
-    
-    <div className="flex items-center justify-between gap-3 px-5 pt-3">
-      <div><p className="text-xs font-bold text-blue-700">SIMULATED LIVE · {fmt(clock)}</p><h2 className="mt-0.5 text-[26px] leading-tight font-extrabold tracking-[-.05em]">Book a space</h2></div>
-      <button type="button" onClick={signOut} className="min-h-11 shrink-0 rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-100">Sign Out</button>
-    </div>
-    <div className="mt-3 grid grid-cols-[1.06fr_1fr] gap-2 px-5">
-      <Segment values={['Block A', 'Block B']} value={`Block ${block}`} onChange={v => changeFloor(`${v.slice(-1)}${floor[1]}`)} small/>
-      <Segment values={['L1', 'L2', 'L3']} value={floor} onChange={v => changeFloor(`${block}${v[1]}`)} small/>
-    </div>
-    <div className="mt-2 px-5"><Segment values={['Availability', 'Thermal & Occupancy']} value={thermal ? 'Thermal & Occupancy' : 'Availability'} onChange={v => setThermal(v !== 'Availability')}/></div>
-    <div className="mt-2 flex flex-wrap gap-1.5 px-5">{filters.map(f => <button key={f} aria-pressed={filter === f} onClick={() => changeFilter(f)} className={`min-h-11 rounded-full border px-2.5 text-sm font-semibold ${filter === f ? 'border-blue-700 bg-blue-700 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300'}`}>{f}</button>)}</div>
-    <div className="relative mx-5 mt-2 rounded-2xl border border-[#dce6f3] bg-[#edf3fb] bg-[radial-gradient(#afc2da_0.8px,transparent_0.8px)] bg-size-[12px_12px] px-1 pt-4 pb-1">
-      <div className="absolute top-2 right-2 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-extrabold text-slate-600">BLOCK {block} · {floor}</div>
-      <Plan block={block} floor={floor} planRooms={planRooms} selected={showRoom ? room : undefined} select={selectRoom} thermal={thermal} filter={filter} statusFor={statusFor} comfortFor={r=>platform.value?.readings[idFor(r)]?.comfortScore??100}/>
-    </div>
-    <div className="mx-5 my-1 flex min-h-6 flex-wrap items-center justify-between gap-x-2 gap-y-1">{mapLegend.map(([label, dot]) => <span key={label} className="flex items-center gap-1.5 text-xs font-bold text-slate-700"><span className="size-2 rounded-full" style={{ background: dot }}/>{label}</span>)}</div>
-    {!showRoom ? <div className="mt-auto rounded-t-3xl border border-slate-200 bg-white p-5"><p role="status" className="text-sm font-bold">No rooms match this filter on this floor.</p><button className={`${secondary} mt-2`} onClick={() => changeFilter('All')}>Show all rooms</button></div> : <div className="relative mt-auto rounded-t-[26px] border border-slate-200 bg-white px-5 pt-3 pb-3 shadow-[0_-5px_23px_#233a6410]">
+  const mapView = <div className="app-page"><div className="page-content">
+    <p className="text-xs font-extrabold tracking-[.12em] text-blue-700">FIND YOUR SPACE</p><h1 className="page-title mt-1">Book a space</h1><p className="mt-1 text-sm leading-6 text-slate-600">Choose a floor, check room availability, and reserve a space.</p>
+    <div className="page-grid mt-5"><section aria-label="Browse rooms" className="page-card">
+      <div className="grid grid-cols-[1.06fr_1fr] gap-2"><Segment values={['Block A', 'Block B']} value={`Block ${block}`} onChange={v => changeFloor(`${v.slice(-1)}${floor[1]}`)} small/><Segment values={['L1', 'L2', 'L3']} value={floor} onChange={v => changeFloor(`${block}${v[1]}`)} small/></div>
+      <div className="mt-3"><Segment values={['Availability', 'Thermal & Occupancy']} value={thermal ? 'Thermal & Occupancy' : 'Availability'} onChange={v => setThermal(v !== 'Availability')}/></div>
+      <div className="mt-3 flex flex-wrap gap-1.5">{filters.map(f => <button key={f} aria-pressed={filter === f} onClick={() => changeFilter(f)} className={`min-h-11 rounded-full border px-2.5 text-sm font-semibold ${filter === f ? 'border-blue-700 bg-blue-700 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300'}`}>{f}</button>)}</div>
+      <div className="relative mt-4 rounded-xl border border-blue-100 bg-[#edf3fb] bg-[radial-gradient(#afc2da_0.8px,transparent_0.8px)] bg-size-[12px_12px] px-1 pt-6 pb-1"><div className="absolute top-2 right-2 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-extrabold text-slate-600">BLOCK {block} · {floor}</div><Plan block={block} floor={floor} planRooms={planRooms} selected={showRoom ? room : undefined} select={selectRoom} thermal={thermal} filter={filter} statusFor={statusFor} comfortFor={r=>platform.value?.readings[idFor(r)]?.comfortScore??100}/></div>
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">{mapLegend.map(([label, dot]) => <span key={label} className="flex items-center gap-1.5 text-xs font-bold text-slate-600"><span className="size-2 rounded-full" style={{background:dot}}/>{label}</span>)}</div>
+    </section><section aria-label="Selected room" className="page-card">{!showRoom ? <><p role="status" className="text-sm font-bold">No rooms match this filter on this floor.</p><button className={`${secondary} mt-3`} onClick={() => changeFilter('All')}>Show all rooms</button></> : <>
       <RoomTitle room={room} id={id} status={status}/>
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-slate-700"><span className="flex items-center gap-1.5"><Icon name="temp" size={16}/>{room.temp.toFixed(1)}°C</span><span className="flex items-center gap-1.5"><Icon name="user" size={16}/>{room.people} of {room.cap} seats used</span></div>
       <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-slate-600"><Icon name="clock" size={15}/>{detailContent}</p>
@@ -407,18 +373,17 @@ export default function App() {
       <button type="button" aria-expanded={expanded} aria-controls="room-details" onClick={() => setExpanded(!expanded)} className="flex min-h-11 items-center gap-1.5 text-sm font-bold text-blue-800"><Icon name="chevron" size={16}/>{expanded ? 'Hide room details' : 'Show room details'}</button>
       <p hidden={!expanded} id="room-details" className="mb-2 text-sm leading-5 text-slate-700">Block {block}, Level {floor[1]}. {roomBookingProblem(data,id)||'Choose an available slot to reserve this space. Room rules and timetable conflicts are checked by the server.'}</p>
       <div className="mt-2 grid grid-cols-2 gap-2"><button onClick={route} className={secondary}><Icon name="nav" size={17}/>Get directions</button><button disabled={!canBook} onClick={openBooking} className={`${primary} disabled:bg-slate-200 disabled:text-slate-700`}><Icon name="calendar" size={17}/>{canBook ? 'Book this room' : room.status === 'locked' ? 'Room locked' : room.kind === 'Lab' ? 'Not bookable' : 'Room occupied'}</button></div>
-    </div>}
-    <StudentNav active="book" onExplore={() => go('campus-map')} onBook={browseRooms} onReservations={() => openReservations('map')}/>
-  </div>
+    </>}</section></div>
+  </div></div>
   const routeView = <RouteView data={data} origin={origin} destination={navigation.destinationNode??`room:${id}`} accessible={navigation.stepFree??false} index={navigation.routeIndex??0} onChange={(from,to,accessible)=>go('route',{originNode:from,destinationNode:to,stepFree:accessible,routeIndex:0},true)} onStep={routeIndex=>go('route',{routeIndex},true)} onBack={()=>go('campus-map')} onDestination={showDestination}/>
-  const bookingView = <div className="relative isolate flex min-h-full flex-col bg-[#e9f0fa] pt-20" onKeyDown={e => { if (e.key === 'Escape' && !confirming) go('map') }}>
-    <div aria-hidden="true" className="absolute inset-0 -z-20"><div className="px-5"><Plan block={block} floor={floor} planRooms={planRooms} selected={room} statusFor={statusFor}/></div></div>
-    <div className="absolute inset-0 -z-10 bg-[#142443]/35"/>
-    <section aria-label="Instant booking drawer" className="mt-auto rounded-t-[29px] border border-slate-200 bg-white px-5 pt-3 pb-8 shadow-[0_-10px_30px_#14244333]">
-      <div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><span className="grid size-10 place-items-center rounded-xl bg-blue-50 text-blue-700"><Icon name="calendar" size={20}/></span><h2 className="text-[23px] font-extrabold tracking-[-.045em]">Book this room</h2></div><button disabled={confirming} aria-label="Close booking" className={iconButton} onClick={() => go('map')}><Icon name="close" size={18}/></button></div>
+  const bookingView = <div className="app-page" onKeyDown={e => { if (e.key === 'Escape' && !confirming) go('map') }}><div className="page-content">
+    <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-extrabold tracking-[.12em] text-blue-700">RESERVE YOUR SPACE</p><h1 className="page-title mt-1">Book this room</h1></div><button disabled={confirming} aria-label="Close booking" className={iconButton} onClick={() => go('map')}><Icon name="close" size={18}/></button></div><p className="mt-1 text-sm leading-6 text-slate-600">Review the room and choose a time that works for you.</p>
+    <section aria-label="Room booking" className="page-grid mt-5"><div className="page-card">
       <SwipeBookingCard disabled={confirming||confirmed||!!clash} onBook={()=>void confirm()} onSkip={skipRoom}><div className="rounded-xl bg-white"><RoomTitle room={room} id={id} status={status}/><p className="mt-1 text-sm font-medium text-slate-600">Block {block} · Level {floor.slice(1)} · {room.cap} seats</p></div><p className="mt-3 text-sm font-bold text-blue-800">{fmt(start)}–{fmt(start+duration)} · {duration} minutes</p></SwipeBookingCard>
       <div className="mt-3"><EnvironmentCard sample={platform.value?.readings[id]} compact/></div>
-      <div className="mt-4"><h3 className="text-sm font-extrabold">Time-slot timeline</h3><div className="relative mt-3 h-5 overflow-hidden rounded-md bg-emerald-50" aria-label="Timeline from 8 AM to 8 PM"><div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0,transparent_calc(16.666%_-_1px),#a7c4bc_calc(16.666%_-_1px),#a7c4bc_16.666%)]"/>{blocks.map((b, i) => <span key={i} className="absolute inset-y-0 bg-[#fca5a5]" style={{ left: `${(b.start-480)/7.2}%`, width: `${(b.end-b.start)/7.2}%` }}/>)}
+
+    </div><div className="page-card">
+      <div><h3 className="text-sm font-extrabold">Time-slot timeline</h3><div className="relative mt-3 h-5 overflow-hidden rounded-md bg-emerald-50" aria-label="Timeline from 8 AM to 8 PM"><div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0,transparent_calc(16.666%_-_1px),#a7c4bc_calc(16.666%_-_1px),#a7c4bc_16.666%)]"/>{blocks.map((b, i) => <span key={i} className="absolute inset-y-0 bg-[#fca5a5]" style={{ left: `${(b.start-480)/7.2}%`, width: `${(b.end-b.start)/7.2}%` }}/>)}
         <span className={`absolute inset-y-0 rounded-sm border-2 border-white ${clash && !confirmed ? 'bg-rose-700' : 'bg-blue-600'}`} style={{ left: `${(start-480)/7.2}%`, width: `${duration/7.2}%` }}/></div>
         <div className="mt-1 flex justify-between text-xs font-bold text-slate-600">{['8 AM','10 AM','12 PM','2 PM','4 PM','6 PM','8 PM'].map(t => <span key={t}>{t}</span>)}</div>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold text-slate-600">{[['Available','#10B981'],['Class / booked','#EF4444'],['Selected','#2563EB']].map(([t,c]) => <span key={t} className="flex items-center gap-1.5"><span className="size-2 rounded-full" style={{background:c}}/>{t}</span>)}</div>
@@ -429,35 +394,34 @@ export default function App() {
       {bookingError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-sm font-bold text-rose-800">{bookingError}</p>}
       <button disabled={confirming || (!confirmed && !!clash)} onClick={confirmed ? () => openReservations('map') : confirm} className={`${primary} mt-3 min-h-[50px] w-full disabled:bg-slate-300 disabled:text-slate-700`}>{confirming ? 'Booking…' : confirmed ? 'View my bookings' : 'Confirm booking'}<Icon name={confirmed ? 'arrow' : 'check'} size={18}/></button>
       {confirmed&&navigation.reservation&&<button className={`${secondary} mt-2 w-full`} onClick={()=>setPassKey(navigation.reservation!)}>Get mobile access pass</button>}
-    </section>
-  </div>
-  const myBookings = <div className="flex min-h-full flex-col bg-[#f7f9fc] text-slate-900"><div className="flex-1 px-4 py-5 min-[900px]:px-7">
-    <div className="flex items-center justify-between gap-3"><button className={secondary} onClick={() => go(bookingsFrom)}><Icon name="back" size={18}/>{bookingsFrom === 'map' ? 'Back to rooms' : 'Back to map'}</button><button className={secondary} onClick={signOut}>Sign Out</button></div>
-    <h1 className="mt-5 text-3xl font-extrabold tracking-[-.045em]">My bookings</h1><p className="mt-1 text-sm leading-6 text-slate-600">Your spaces and plans, all in one place.</p>
+    </div></section>
+  </div></div>
+  const myBookings = <div className="app-page"><div className="page-content">
+    <button className={secondary} onClick={() => go(bookingsFrom)}><Icon name="back" size={18}/>{bookingsFrom === 'map' ? 'Back to rooms' : 'Back to map'}</button>
+    <h1 className="page-title mt-4">My bookings</h1><p className="mt-1 text-sm leading-6 text-slate-600">Your spaces and plans, all in one place.</p>
     {notice && <p role="status" className="mt-3 rounded-lg bg-blue-50 p-3 text-sm font-bold text-blue-900">{notice}</p>}
-    <section aria-label="Your bookings" className="mt-4 rounded-2xl border border-slate-200 bg-white px-4 py-2"><ReservationList entries={reservations.filter(r => r.owner === user?.id)} cancel={cancel} openRoom={openRoom} userId={user?.id} onPass={setPassKey} emptyMessage="No bookings yet. Find a space to make your first booking."/></section>
-    <button className={`${primary} mt-4 w-full`} onClick={browseRooms}>Browse spaces <Icon name="arrow" size={17}/></button>
-    </div><StudentNav active="reservations" onExplore={() => go('campus-map')} onBook={browseRooms} onReservations={() => openReservations(bookingsFrom)}/>
-  </div>
+    <div className="page-grid mt-5"><section aria-label="Your bookings" className="page-card"><ReservationList entries={reservations.filter(r => r.owner === user?.id)} cancel={cancel} openRoom={openRoom} userId={user?.id} onPass={setPassKey} emptyMessage="No bookings yet. Find a space to make your first booking."/></section><aside className="page-card"><h2 className="text-lg font-extrabold">Find your next space</h2><p className="mt-2 text-sm leading-6 text-slate-600">Check the map for availability and room conditions before making a reservation.</p><button className={`${primary} mt-4 w-full`} onClick={browseRooms}>Browse spaces <Icon name="arrow" size={17}/></button></aside></div>
+  </div></div>
   const content: Record<Screen, ReactNode> = {
     login: <Login enter={enter} serverError={session.error}/>,
-    'campus-map': <CampusMap initialFloor={floorId} selectedPlace={navigation.place} selectPlace={(place, nextFloor) => go('campus-map', { floor: nextFloor, place }, true)} openBookingDemo={nextFloor => { setFilter('All'); go('map', { floor: nextFloor, room: 4, reservation: undefined }) }} openReservations={nextFloor => { setNotice(''); go('my-bookings', { floor: nextFloor, from: 'campus-map' }) }} signOut={signOut} platform={platform.value} locations={graph.nodes} origin={origin} onOrigin={originNode=>go('campus-map',{originNode},true)} onNavigate={navigateTo} onNextClass={()=>{if(platform.value?.nextClass)navigateTo(platform.value.nextClass.venueNodeId)}} onTimetable={()=>go('timetable')} onEnvironment={()=>go('environment')} onBookRoom={openBookingFor}/>,
+    'campus-map': <CampusMap initialFloor={floorId} selectedPlace={navigation.place} selectPlace={(place, nextFloor) => go('campus-map', { floor: nextFloor, place }, true)} openBookingDemo={nextFloor => { setFilter('All'); go('map', { floor: nextFloor, room: 4, reservation: undefined }) }} platform={platform.value} locations={graph.nodes} origin={origin} onOrigin={originNode=>go('campus-map',{originNode},true)} onNavigate={navigateTo} onNextClass={()=>{if(platform.value?.nextClass)navigateTo(platform.value.nextClass.venueNodeId)}} onTimetable={()=>go('timetable')} onEnvironment={()=>go('environment')} onBookRoom={openBookingFor}/>,
     map: mapView,
     route: routeView,
     booking: bookingView,
-    admin: <AdminWorkspace inventory={inventory} reservations={reservations} update={updateRoom} cancel={cancel} signOut={signOut} preview={() => { setFilter('All'); go('map') }} openRoom={openRoom} view={navigation.section} setView={section => go('admin', { section })} floorId={floorId} roomNo={roomNo} changeSelection={(nextFloor, nextRoom) => go('admin', { floor: nextFloor, room: nextRoom }, true)} schedule={data.schedule??timetable} operations={opsTab=>go('operations',{opsTab:opsTab??'Overview'})}/>,
+    admin: <AdminWorkspace inventory={inventory} reservations={reservations} update={updateRoom} cancel={cancel} preview={() => { setFilter('All'); go('map') }} openRoom={openRoom} view={navigation.section} setView={section => go('admin', { section })} floorId={floorId} roomNo={roomNo} changeSelection={(nextFloor, nextRoom) => go('admin', { floor: nextFloor, room: nextRoom }, true)} schedule={data.schedule??timetable} operations={opsTab=>go('operations',{opsTab:opsTab??'Overview'})}/>,
     'my-bookings': myBookings,
     operations:platform.value?<AdminControlCenter data={data} platform={platform.value} tab={navigation.opsTab??'Overview'} onTab={opsTab=>go('operations',{opsTab})} command={platform.command} onBack={()=>go('admin')} onRoom={code=>go('admin',{floor:code.slice(0,2),room:Number(code.slice(3)),section:'Rooms'})}/>:<p role="status" className="p-6">Loading campus operations…</p>,
-    timetable:<CampusActivity mode="timetable" data={data} platform={platform.value} onMap={()=>go('campus-map')} onBook={browseRooms} onBookings={()=>openReservations('campus-map')} onRoom={openRoom} onNavigate={navigateTo}/>,
-    environment:<CampusActivity mode="environment" data={data} platform={platform.value} onMap={()=>go('campus-map')} onBook={browseRooms} onBookings={()=>openReservations('campus-map')} onRoom={openRoom} onNavigate={navigateTo}/>,
+    timetable:<CampusActivity mode="timetable" data={data} platform={platform.value} onMap={()=>go('campus-map')} onRoom={openRoom} onNavigate={navigateTo}/>,
+    environment:<CampusActivity mode="environment" data={data} platform={platform.value} onMap={()=>go('campus-map')} onRoom={openRoom} onNavigate={navigateTo}/>,
   }
   return <div className="grid min-h-dvh place-items-center bg-[#eaf0f8] text-[#0F172A]">
-    <main key={screen} data-app-screen={screen} ref={frame} tabIndex={-1} className={`relative h-[min(844px,100dvh)] w-full max-w-[390px] overflow-x-hidden overflow-y-auto overscroll-y-contain bg-white [scroll-padding-block:4rem] focus:outline-none min-[410px]:rounded-[24px] min-[410px]:shadow-[0_8px_36px_#1e3a5f29] ${['campus-map','route','operations','environment','timetable'].includes(screen) ? 'min-[900px]:max-w-[1100px]' : screen === 'my-bookings' ? 'min-[900px]:max-w-[760px]' : ''}`}>
+    <main key={screen} data-app-screen={screen} ref={frame} tabIndex={-1} className="app-shell focus:outline-none">
       {actionError && <p role="alert" className="bg-rose-50 p-3 text-sm font-semibold text-rose-800">{actionError}</p>}
-      {user && screen !== 'login' && <div className="flex flex-wrap items-center justify-between gap-1 border-b border-slate-100 bg-white px-4 py-2 text-xs font-semibold text-slate-600"><span>{user.name} · {user.matricNo}</span><span className="rounded-full bg-blue-50 px-2 py-1 text-blue-700">Simulated · {fmt(clock)}</span></div>}
+      {user && screen !== 'login' && <header className="shrink-0 border-b border-slate-200 bg-white px-4 py-3 min-[900px]:px-7"><div className="flex items-center justify-between gap-3"><span className="flex items-center gap-2 text-sm font-extrabold tracking-wide text-blue-800"><Brand small/>FSKTM Campus</span><button className="min-h-11 shrink-0 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-blue-50" onClick={signOut}>Sign Out</button></div><div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-600"><span>{user.name} · {user.matricNo}</span><span className="rounded-full bg-blue-50 px-2 py-1 text-blue-700">Simulated · {fmt(clock)}</span></div></header>}
       {user&&((dataError&&!dataLoading)||platform.error)&&<p role="status" className="bg-amber-50 px-4 py-2 text-xs text-amber-800">Updates are delayed. Showing the last available campus data.</p>}
       {role === 'Faculty Admin' && !['admin','operations','login'].includes(screen) && <div className="flex items-center justify-between gap-2 border-b border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-900"><span>Student preview</span><button className="min-h-11 rounded-lg px-3 underline" onClick={() => go('admin')}>Return to Admin</button></div>}
       {session.loading || (user && dataLoading && !dataError) ? <p role="status" className="p-8 text-center font-semibold text-slate-600">Loading your account…</p> : user && dataError&&dataLoading ? <div className="p-6"><p role="alert" className="text-sm text-rose-800">{dataError}</p><button className={`${secondary} mt-4`} onClick={() => void refresh().catch(problem => setActionError(problem.message))}>Try again</button></div> : content[screen]}
+      {user && !['login','admin','operations'].includes(screen) && !session.loading && !(dataLoading&&!dataError) && <StudentNav active={screen==='my-bookings'?'reservations':['map','booking'].includes(screen)?'book':'explore'} onExplore={()=>{go('campus-map');frame.current?.scrollTo({top:0})}} onBook={browseRooms} onReservations={()=>openReservations(screen==='campus-map'?'campus-map':'map')}/>}
     </main>
     {passBooking&&user&&<AccessPass key={passBooking.key} booking={passBooking} minute={clock} onClose={()=>setPassKey(null)} onChanged={async()=>{await platform.refresh();await refresh()}}/>}
   </div>

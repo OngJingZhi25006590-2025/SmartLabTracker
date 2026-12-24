@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import StudentNav from './StudentNav'
 import EnvironmentCard from './EnvironmentCard'
 import { placeNodeId, roomForPlace } from './routing'
 import { fmt } from './model'
@@ -15,9 +14,9 @@ function SmallIcon({ name, size = 18 }: { name: 'search' | 'close' | 'pin' | 'ar
   </svg>
 }
 
-export default function CampusMap({ initialFloor, selectedPlace, selectPlace, openBookingDemo, openReservations, signOut, platform, locations, origin, onOrigin, onNavigate, onNextClass, onTimetable, onEnvironment, onBookRoom }: {
+export default function CampusMap({ initialFloor, selectedPlace, selectPlace, openBookingDemo, platform, locations, origin, onOrigin, onNavigate, onNextClass, onTimetable, onEnvironment, onBookRoom }: {
   initialFloor: string; selectedPlace?: number; selectPlace: (place: number | undefined, floor: FloorId) => void;
-  openBookingDemo: (floor: FloorId) => void; openReservations: (floor: FloorId) => void; signOut: () => void;
+  openBookingDemo: (floor: FloorId) => void;
   platform: PlatformSnapshot|null; locations:LocationNode[]; origin:string; onOrigin:(id:string)=>void;onNavigate:(id:string)=>void;
   onNextClass:()=>void;onTimetable:()=>void;onEnvironment:()=>void;onBookRoom:(roomId:string)=>void;
 }) {
@@ -96,14 +95,9 @@ export default function CampusMap({ initialFloor, selectedPlace, selectPlace, op
             </button>
           </li>)}</ul> : <div role="status" className="my-4 rounded-xl bg-slate-50 px-4 py-6 text-center"><span className="mx-auto grid size-11 place-items-center rounded-xl bg-white text-slate-400"><SmallIcon name="search" size={23}/></span><h3 className="mt-3 text-sm font-bold">No matching places</h3><p className="mt-1 text-sm leading-6 text-slate-500">Try another room name or code, or clear your filters.</p><button className={`${button} mt-3`} onClick={clearFilters}>Clear filters</button></div>}
         </section>
-  return <div className="flex min-h-full flex-col bg-[#f7f9fc] text-[#0f172a]">
-    <header className="flex items-center justify-between gap-3 border-b border-slate-200/80 bg-white px-5 py-3">
-      <span className="flex items-center gap-2 text-sm font-extrabold tracking-wide text-blue-800"><span className="grid size-8 place-items-center rounded-xl bg-blue-50"><SmallIcon name="pin"/></span>FSKTM Campus</span>
-      <button className={button} onClick={signOut}>Sign Out</button>
-    </header>
-    <div className="flex-1 px-4 py-5 min-[900px]:px-7 min-[900px]:py-6">
+  return <div className="app-page"><div className="page-content">
       <div className="grid items-end gap-4 min-[900px]:grid-cols-2 min-[900px]:gap-8">
-        <div><p className="text-xs font-extrabold tracking-[.12em] text-blue-700">YOUR FACULTY, AT A GLANCE</p><h1 className="mt-1 text-[30px] font-extrabold tracking-[-.045em]">Explore FSKTM</h1><p className="mt-1 text-sm leading-6 text-slate-600">Find a room, explore a floor, or book a space.</p></div>
+        <div><p className="text-xs font-extrabold tracking-[.12em] text-blue-700">YOUR FACULTY, AT A GLANCE</p><h1 className="page-title mt-1">Explore FSKTM</h1><p className="mt-1 text-sm leading-6 text-slate-600">Find a room, explore a floor, or book a space.</p></div>
         <div><label htmlFor="campus-search" className="text-sm font-bold text-slate-700">Search rooms and facilities</label>
           <div className="mt-2 flex min-h-13 items-center gap-2 rounded-2xl border border-slate-300 bg-white pl-4 shadow-sm focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
             <span className="text-slate-400"><SmallIcon name="search" size={20}/></span><input id="campus-search" ref={search} type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Room name or code, e.g. CCNA" className="min-w-0 flex-1 bg-transparent py-3 text-sm outline-none focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"/>
@@ -112,11 +106,10 @@ export default function CampusMap({ initialFloor, selectedPlace, selectPlace, op
         </div>
       </div>
       <section aria-label="Next class guidance" className={`mt-4 rounded-2xl border border-blue-200 bg-blue-50 p-4 ${needle?'hidden':''}`}><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-extrabold text-blue-900">{platform?.nextClass?'Your next class':'Plan your campus visit'}</h2><span className="rounded-full bg-white px-2 py-1 text-[11px] font-bold text-blue-700">Simulated · {fmt(platform?.simulation.minute??780)}</span></div>{platform?.nextClass?<><p className="mt-2 font-extrabold">{platform.nextClass.code} · {platform.nextClass.title}</p><p className="mt-1 text-sm text-slate-600">{fmt(platform.nextClass.start)} · {platform.nextClass.roomId} · {platform.nextClass.lecturer}</p><button className="mt-3 min-h-12 w-full rounded-xl bg-blue-600 px-3 text-sm font-bold text-white" onClick={onNextClass}>Guide me to next class</button></>:<p className="mt-2 text-sm text-slate-600">No upcoming classes are assigned at this simulation time.</p>}<div className="mt-3 grid grid-cols-2 gap-2"><button className={button} onClick={onTimetable}>My timetable</button><button className={button} onClick={onEnvironment}>Room environment</button></div><label className="mt-3 block text-xs font-bold text-slate-600">Start point<select className="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-2 text-sm font-medium" value={origin} onChange={event=>onOrigin(event.target.value)}>{locations.filter(node=>node.kind!=='corridor').map(node=><option key={node.id} value={node.id}>{node.floor} · {node.label}</option>)}</select></label></section>
-      <div className="mt-5 grid min-w-0 items-start gap-4 min-[900px]:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] min-[900px]:gap-5">
+      <div className="page-grid mt-5">
         {needle ? <>{directorySection}{mapSection}</> : <>{mapSection}{directorySection}</>}
 
       </div>
     </div>
-    <StudentNav active="explore" onExplore={showMap} onBook={() => openBookingDemo(floor)} onReservations={() => openReservations(floor)}/>
   </div>
 }

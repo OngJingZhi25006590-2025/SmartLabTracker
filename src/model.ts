@@ -1,8 +1,11 @@
+import type { RoomRule, Blockout } from './platform-types.ts'
+
 const statuses = {
   available: { label: 'Available', dot: '#10B981', fill: '#DDF7ED', line: '#77C8AB', text: '#115E49' },
   warm: { label: 'Warm', dot: '#F59E0B', fill: '#FFF1D5', line: '#E7BD73', text: '#854D0E' },
   occupied: { label: 'Occupied', dot: '#EF4444', fill: '#FDE5E7', line: '#E7A0A6', text: '#9F2637' },
   locked: { label: 'Locked', dot: '#64748B', fill: '#E9EEF5', line: '#AAB9CC', text: '#475569' },
+  maintenance: { label: 'Maintenance', dot: '#7C3AED', fill: '#F0E7FF', line: '#C4A9EF', text: '#5B21B6' },
 } as const
 type Status = keyof typeof statuses
 type Room = { n: number; kind: 'Lab' | 'Discussion'; label: string; status: Status; temp: number; people: number; cap: number; x: number; y: number; w: number; h: number }
@@ -14,7 +17,7 @@ const rooms: Room[] = [
   { n: 5, kind: 'Discussion', label: 'Project Room', status: 'available', temp: 23.2, people: 2, cap: 10, x: 114, y: 145, w: 72, h: 73 },
   { n: 6, kind: 'Lab', label: 'Research Lab', status: 'locked', temp: 24, people: 0, cap: 16, x: 256, y: 145, w: 63, h: 73 },
 ]
-type Reservation = { key: string; id: string; start: number; end: number; owner: string; ownerName?: string; cancelled?: boolean }
+type Reservation = { key: string; id: string; start: number; end: number; owner: string; ownerName?: string; cancelled?: boolean; cancelReason?: string; createdAt?: number }
 const student = 'Demo student'
 const demoTime = 780
 const floorIds = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3']
@@ -46,7 +49,14 @@ const fmt = (m: number) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).pa
 export { statuses, rooms, student, demoTime, floorIds, codeFor, courseSource, timetable, sampleReservations, filters, roomMatches, routeSteps, fmt }
 export type { Status, Room, Reservation }
 
-export type AppData = { version: 1; inventory: Record<string, Room[]>; reservations: Reservation[] }
+export type AppData = {
+  version: 1; inventory: Record<string, Room[]>; reservations: Reservation[];
+  clock?: number;
+  schedule?: { id: string; code: string; title: string; start: number; end: number }[];
+  blockouts?: Blockout[];
+  roomRules?: Record<string, RoomRule>;
+  bookingPermissions?: Record<string, boolean>;
+}
 export type BookingRequest = { id: string; start: number; duration: number }
 export function createAppData(): AppData {
   return {
@@ -56,21 +66,37 @@ export function createAppData(): AppData {
   }
 }
 
+export function roomBookingProblem(data: AppData, id: string): string {
+  const room = data.inventory[id.slice(0, 2)]?.find(r => codeFor(id.slice(0, 2), r) === id)
+  const rule = data.roomRules?.[id]
+  if (!room || !(rule?.bookable ?? room.kind === 'Discussion') || ['locked', 'occupied', 'maintenance'].includes(room.status)) return 'This room is not available for booking.'
+  if (data.bookingPermissions?.[id] === false) return 'You do not have permission to book this room.'
+  return ''
+}
+
 export function bookingProblem(data: AppData, request: BookingRequest): string {
   const { id, start, duration } = request
-  const room = data.inventory[id.slice(0, 2)]?.find(r => codeFor(id.slice(0, 2), r) === id)
-  if (!room || room.kind !== 'Discussion' || room.status === 'locked' || room.status === 'occupied') return 'This room is not available for booking.'
+  const eligibility = roomBookingProblem(data, id)
+  if (eligibility) return eligibility
+  const rule = data.roomRules?.[id]
+  const now = data.clock ?? demoTime
   if (!Number.isInteger(start) || start % 15 !== 0 || ![30, 60, 120].includes(duration)) return 'Choose a valid start time and duration.'
-  if (start < demoTime) return `Choose ${fmt(demoTime)} or later on the demo day.`
+  if (start < now) return `Choose ${fmt(now)} or later on the simulated day.`
+  if (duration > (rule?.maxDuration ?? 120)) return `This room allows bookings up to ${rule!.maxDuration} minutes.`
   if (start + duration > 1200) return 'Choose an earlier time. Booking closes at 8:00 PM.'
-  const busy = [...timetable, ...data.reservations.filter(r => !r.cancelled)]
-  const overlap = busy.find(b => b.id === id && start < b.end && start + duration > b.start)
+  const blockout = data.blockouts?.find(b => b.active && b.roomId === id && start < b.end && start + duration > b.start)
+  if (blockout) return `Maintenance blockout · ${fmt(blockout.start)} – ${fmt(blockout.end)} · ${blockout.reason}`
+  const room = data.inventory[id.slice(0, 2)].find(r => codeFor(id.slice(0, 2), r) === id)!
+  if (start <= now && room.people >= room.cap) return 'This room is full at the selected start time.'
+  const busy = [...(data.schedule ?? timetable), ...data.reservations.filter(r => !r.cancelled)]
+  const buffer = rule?.bufferMinutes ?? 0
+  const overlap = busy.find(b => b.id === id && start < b.end + buffer && start + duration + buffer > b.start)
   return overlap ? `${'code' in overlap ? 'Class' : 'Reservation'} clash · ${fmt(overlap.start)} – ${fmt(overlap.end)}` : ''
 }
 
 export function reserve(data: AppData, request: BookingRequest, key: string, owner = student): AppData {
   if (data.reservations.some(r => r.key === key) || bookingProblem(data, request)) return data
-  return { ...data, reservations: [...data.reservations, { key, id: request.id, start: request.start, end: request.start + request.duration, owner }] }
+  return { ...data, reservations: [...data.reservations, { key, id: request.id, start: request.start, end: request.start + request.duration, owner, createdAt: Date.now() }] }
 }
 
 export function cancelReservation(data: AppData, key: string): AppData {

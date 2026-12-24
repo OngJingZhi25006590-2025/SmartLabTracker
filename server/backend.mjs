@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { openDatabase, hashPassword, verifyPassword, publicUser, readState, changeState } from './database.mjs'
 import { seedTestUsers } from './test-users.mjs'
 import { bookingProblem, reserve, cancelReservation, isAppData } from '../src/model.ts'
+import { createPlatform } from './platform.mjs'
 
 export const appBase = '/SmartLabTracker/fsktm/'
 const sessionSeconds = 8 * 60 * 60
@@ -41,6 +42,7 @@ export async function createBackend({ filename, seed = false, basePath = appBase
   const db = openDatabase(filename)
   if (seed) await seedTestUsers(db)
   const dummyHash = await hashPassword(randomBytes(32).toString('hex'))
+  const platform = createPlatform(db)
   const apiPrefix = `${basePath}api`
   const cookieName = 'smartlab_session'
   let activeLogins = 0
@@ -61,7 +63,7 @@ export async function createBackend({ filename, seed = false, basePath = appBase
   }
   function stateFor(user, data = readState(db)) {
     const names = new Map(db.prepare('SELECT id, name FROM users').all().map(row => [row.id, row.name]))
-    return { ...data, reservations: data.reservations.map(r => ({ ...r, ownerName: names.has(r.owner) ? user.role === 'Faculty Admin' || r.owner === user.id ? names.get(r.owner) : 'Reserved' : r.owner })) }
+    return { ...platform.decorateState(user,data), reservations: data.reservations.map(r => ({ ...r, ownerName: names.has(r.owner) ? user.role === 'Faculty Admin' || r.owner === user.id ? names.get(r.owner) : 'Reserved' : r.owner })) }
   }
 
   async function handle(req, res) {
@@ -120,6 +122,8 @@ export async function createBackend({ filename, seed = false, basePath = appBase
       }
       const user = currentUser(req)
       if (!user) throw failure(401, 'Please sign in to continue.')
+      const advanced = await platform.handle(req,user,path,method,readJson)
+      if (advanced) { json(res,advanced.status ?? 200,advanced.body); return true }
       if (method === 'GET' && path === '/state') {
         json(res, 200, { state: stateFor(user) })
         return true
@@ -129,9 +133,10 @@ export async function createBackend({ filename, seed = false, basePath = appBase
         if (typeof request.id !== 'string' || !/^[AB][123]-0[1-6]$/.test(request.id)) throw failure(400, 'Choose a valid room.')
         const key = randomUUID()
         const state = changeState(db, current => {
-          const problem = bookingProblem(current, request)
+          const context = platform.decorateState(user,current)
+          const problem = bookingProblem(context, request)
           if (problem) throw failure(409, problem)
-          return reserve(current, request, key, user.id)
+          return { ...current, reservations: reserve(context, request, key, user.id).reservations }
         })
         json(res, 201, { key, state: stateFor(user, state) })
         return true
@@ -160,6 +165,7 @@ export async function createBackend({ filename, seed = false, basePath = appBase
           if (!isAppData(next) || !validRoomGeometry(room, current.inventory[floor])) throw failure(400, 'Check room details, capacity, and floor layout.')
           return next
         })
+        platform.refreshGraph()
         json(res, 200, { state: stateFor(user, state) })
         return true
       }
@@ -170,5 +176,5 @@ export async function createBackend({ filename, seed = false, basePath = appBase
       return true
     }
   }
-  return { handle, close: () => db.close(), db }
+  return { handle, close: () => { platform.close(); db.close() }, db }
 }

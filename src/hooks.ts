@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { defaultNavigation, navigationHash, parseNavigation, type Navigation } from './navigation'
 import { createAppData, isAppData, type AppData, type Room, type BookingRequest } from './model'
 import { apiRequest, type User } from './api'
+import type { PlatformSnapshot } from './platform-types'
 
 export function useNavigation() {
   const [navigation, setNavigation] = useState(() => parseNavigation(window.location.hash))
@@ -45,7 +46,8 @@ export function useAppData(user: User | null) {
     }
     load()
     window.addEventListener('focus', load)
-    return () => { active = false; window.removeEventListener('focus', load) }
+    const timer = window.setInterval(() => { if (!document.hidden) load() }, 2000)
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', load) }
   }, [userId])
   async function mutate(path: string, method: string, body?: unknown) {
     try {
@@ -66,6 +68,33 @@ export function useAppData(user: User | null) {
     cancel: async (key: string) => { await mutate(`/reservations/${encodeURIComponent(key)}/cancel`, 'POST') },
     updateRoom: async (floor: string, item: Room) => { await mutate(`/rooms/${floor}/${item.n}`, 'PATCH', item) },
   }
+}
+
+export function usePlatform(user: User | null, onChanged: () => Promise<void>) {
+  const [snapshot, setSnapshot] = useState<{ userId: string; value: PlatformSnapshot } | null>(null)
+  const [error, setError] = useState('')
+  const userId = user?.id
+  const refresh = useCallback(async () => {
+    if (!userId) return
+    const value = await apiRequest<PlatformSnapshot>('/platform')
+    setSnapshot({ userId, value }); setError('')
+  }, [userId])
+  useEffect(() => {
+    if (!userId) { setSnapshot(null); setError(''); return }
+    let active = true
+    const load = () => { void apiRequest<PlatformSnapshot>('/platform').then(value => { if (active) { setSnapshot({ userId, value }); setError('') } }).catch(problem => { if (active) setError(problem.message) }) }
+    load()
+    const timer = window.setInterval(() => { if (!document.hidden) load() }, 2000)
+    return () => { active = false; window.clearInterval(timer) }
+  }, [userId])
+  async function command(path: string, body: unknown) {
+    const result = await apiRequest<{ platform?: PlatformSnapshot; ok: boolean; message?: string }>(path, 'POST', body)
+    if (result.platform && userId) setSnapshot({ userId, value: result.platform })
+    else await refresh()
+    await onChanged()
+    return result
+  }
+  return { value: snapshot?.userId === userId && snapshot ? snapshot.value : null, error, refresh, command }
 }
 
 export function useSession() {

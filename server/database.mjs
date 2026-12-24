@@ -54,8 +54,20 @@ export function openDatabase(filename = process.env.SMARTLAB_DB_PATH || defaultD
       singleton INTEGER PRIMARY KEY CHECK(singleton = 1),
       data TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS rooms (
+      id TEXT PRIMARY KEY, floor TEXT NOT NULL, number INTEGER NOT NULL,
+      name TEXT NOT NULL, kind TEXT NOT NULL, capacity INTEGER NOT NULL, status TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS reservations (
+      id TEXT PRIMARY KEY, room_id TEXT NOT NULL REFERENCES rooms(id),
+      user_id TEXT REFERENCES users(id), owner TEXT NOT NULL,
+      start_minute INTEGER NOT NULL, end_minute INTEGER NOT NULL,
+      cancelled INTEGER NOT NULL DEFAULT 0, cancel_reason TEXT, created_at INTEGER NOT NULL
+    );
+    CREATE VIEW IF NOT EXISTS students AS SELECT id, matric_no, email, name, active FROM users WHERE role = 'Student';
   `)
   db.prepare('INSERT OR IGNORE INTO app_state(singleton, data) VALUES (1, ?)').run(JSON.stringify(createAppData()))
+  syncCoreTables(db, readState(db))
   return db
 }
 
@@ -93,10 +105,21 @@ export function changeState(db, change) {
   try {
     const next = change(readState(db))
     db.prepare('UPDATE app_state SET data = ? WHERE singleton = 1').run(JSON.stringify(next))
+    syncCoreTables(db, next)
     db.exec('COMMIT')
     return next
   } catch (error) {
     db.exec('ROLLBACK')
     throw error
+  }
+}
+
+export function syncCoreTables(db, data) {
+  const roomStatement = db.prepare('INSERT INTO rooms(id, floor, number, name, kind, capacity, status) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, kind=excluded.kind, capacity=excluded.capacity, status=excluded.status')
+  for (const [floor, list] of Object.entries(data.inventory)) for (const room of list) roomStatement.run(`${floor}-${String(room.n).padStart(2, '0')}`, floor, room.n, room.label, room.kind, room.cap, room.status)
+  const reservationStatement = db.prepare('INSERT INTO reservations(id, room_id, user_id, owner, start_minute, end_minute, cancelled, cancel_reason, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET cancelled=excluded.cancelled, cancel_reason=excluded.cancel_reason, start_minute=excluded.start_minute, end_minute=excluded.end_minute')
+  for (const booking of data.reservations) {
+    const user = db.prepare('SELECT id FROM users WHERE id = ?').get(booking.owner)
+    reservationStatement.run(booking.key, booking.id, user?.id ?? null, booking.owner, booking.start, booking.end, booking.cancelled ? 1 : 0, booking.cancelReason ?? null, booking.createdAt ?? Date.now())
   }
 }

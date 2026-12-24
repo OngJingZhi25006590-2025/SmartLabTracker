@@ -1,4 +1,5 @@
-export type Screen = 'login' | 'map' | 'route' | 'booking' | 'admin' | 'my-bookings' | 'campus-map'
+import type { OperationsTab } from './AdminControlCenter'
+export type Screen = 'login' | 'map' | 'route' | 'booking' | 'admin' | 'my-bookings' | 'campus-map' | 'operations' | 'timetable' | 'environment'
 export type AdminSection = 'Rooms' | 'Reservations' | 'Floor Maps' | 'Timetable'
 export type Navigation = {
   screen: Screen
@@ -11,9 +12,14 @@ export type Navigation = {
   section: AdminSection
   reservation?: string
   place?: number
+  originNode?: string
+  destinationNode?: string
+  routeIndex?: number
+  stepFree?: boolean
+  opsTab?: OperationsTab
 }
 
-const screens: Screen[] = ['login', 'map', 'route', 'booking', 'admin', 'my-bookings', 'campus-map']
+const screens: Screen[] = ['login', 'map', 'route', 'booking', 'admin', 'my-bookings', 'campus-map', 'operations', 'timetable', 'environment']
 const sections: AdminSection[] = ['Rooms', 'Reservations', 'Floor Maps', 'Timetable']
 export const defaultNavigation: Navigation = {
   screen: 'login', floor: 'B2', room: 4, start: 780, duration: 60,
@@ -41,6 +47,11 @@ export function parseNavigation(hash: string): Navigation {
     section: sections.find(value => value === params.get('section')) ?? 'Rooms',
     reservation: params.get('reservation') || undefined,
     place: params.has('place') ? number('place', -1, n => n >= 0 && n <= 100) : undefined,
+    originNode: /^[A-Za-z0-9:-]{1,120}$/.test(params.get('fromNode')??'') ? params.get('fromNode')! : undefined,
+    destinationNode: /^[A-Za-z0-9:-]{1,120}$/.test(params.get('toNode')??'') ? params.get('toNode')! : undefined,
+    routeIndex: number('routeIndex',0,n=>n>=0&&n<=500),
+    stepFree: params.get('stepFree') === '1',
+    opsTab: (['Overview','Maintenance','Timetable','Rules & access','Simulator'] as OperationsTab[]).find(value=>value===params.get('opsTab'))??'Overview',
   }
 }
 
@@ -57,5 +68,12 @@ export function navigationHash(route: Navigation): string {
   if (route.screen === 'my-bookings') params.set('from', route.from)
   if (route.screen === 'admin') params.set('section', route.section)
   if (route.screen === 'campus-map' && route.place !== undefined && route.place >= 0) params.set('place', String(route.place))
+  if (route.originNode) params.set('fromNode',route.originNode)
+  if (route.screen === 'route') {
+    if(route.destinationNode)params.set('toNode',route.destinationNode)
+    if(route.stepFree)params.set('stepFree','1')
+    if(route.routeIndex)params.set('routeIndex',String(route.routeIndex))
+  }
+  if(route.screen==='operations')params.set('opsTab',route.opsTab??'Overview')
   return `#/${route.screen}${params.size ? `?${params}` : ''}`
 }

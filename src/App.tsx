@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import CampusMap from './CampusMap'
+import FacultyPlan from './FacultyPlan'
 import StudentNav from './StudentNav'
 import EnvironmentCard from './EnvironmentCard'
 import RouteView from './RouteView'
@@ -75,7 +76,7 @@ function Login({ enter, serverError }: { enter: (identifier: string, password: s
   </div></div>
 }
 
-function Plan({ block, floor, selected, select, thermal = false, filter = 'All', routeStep, statusFor, tall = false, planRooms, comfortFor }: {
+function RoomLayoutEditor({ block, floor, selected, select, thermal = false, filter = 'All', routeStep, statusFor, tall = false, planRooms, comfortFor }: {
   block: string; floor: string; selected?: Room; select?: (r: Room) => void; thermal?: boolean; filter?: string; routeStep?: number; statusFor: (r: Room) => Status; tall?: boolean; planRooms: Room[];comfortFor?:(r:Room)=>number;
 }) {
   const suffix = floor.slice(1)
@@ -197,7 +198,7 @@ function AdminWorkspace({ inventory, reservations, update, cancel, preview, open
             <label className="min-w-0 text-sm font-bold">Room<select className={field} value={roomNo} onChange={e => { changeSelection(floorId, Number(e.target.value)); setMessage('') }}>{list.map(r => <option key={r.n} value={r.n}>{codeFor(floorId, r)} · {r.label}</option>)}</select></label>
           </div>
           <div className={`mt-4 grid items-start gap-4 ${isMap ? 'min-[900px]:grid-cols-2' : ''}`}>
-            {isMap && <div className="min-w-0 rounded-xl border border-[#dce6f3] bg-[#edf3fb] bg-[radial-gradient(#afc2da_0.8px,transparent_0.8px)] bg-size-[12px_12px] p-3"><div className="mb-2 text-sm font-extrabold text-slate-700">Block {floorId[0]} · Level {floorId[1]}</div><Plan block={floorId[0]} floor={`L${floorId[1]}`} planRooms={list} selected={selected} select={r => { changeSelection(floorId, r.n); setMessage('') }} statusFor={r => r.status} tall/></div>}
+            {isMap && <div className="min-w-0 rounded-xl border border-[#dce6f3] bg-[#edf3fb] bg-[radial-gradient(#afc2da_0.8px,transparent_0.8px)] bg-size-[12px_12px] p-3"><div className="mb-2 text-sm font-extrabold text-slate-700">Block {floorId[0]} · Level {floorId[1]}</div><FacultyPlan floorId={floorId} rooms={list} selected={selected} onSelect={r => { changeSelection(floorId, r.n); setMessage('') }} statusFor={r => r.status}/><details className="mt-3 rounded-xl border border-slate-200 bg-white p-3"><summary className="min-h-11 text-sm font-bold text-slate-600">Sample room-layout editing preview</summary><p className="mb-2 text-xs leading-5 text-slate-500">The layout controls edit the sample booking diagram. Faculty room boundaries remain aligned to the supplied floor plan.</p><RoomLayoutEditor block={floorId[0]} floor={`L${floorId[1]}`} planRooms={list} selected={selected} select={r => { changeSelection(floorId, r.n); setMessage('') }} statusFor={r => r.status} tall/></details></div>}
             <form className="grid min-w-0 grid-cols-2 gap-3 rounded-xl border border-slate-200 p-3" key={`${view}-${floorId}-${roomNo}`} onSubmit={save}>
               {isMap ? ([['x', 'Horizontal position', 23, 263], ['y', 'Vertical position', selected.y < 120 ? 46 : 145, selected.y < 120 ? 64 : 171], ['w', 'Room width', 56, 130], ['h', 'Room height', 47, 73]] as const).map(([key, label, min, max]) => <label key={key} className="min-w-0 text-sm font-bold">{label}<input className={field} name={key} type="number" min={min} max={max} required defaultValue={selected[key]}/></label>) : <>
                 <label className="col-span-2 text-sm font-bold">Room name<input className={field} name="label" maxLength={42} required defaultValue={selected.label}/></label>
@@ -361,7 +362,7 @@ export default function App() {
       <div className="grid grid-cols-[1.06fr_1fr] gap-2"><Segment values={['Block A', 'Block B']} value={`Block ${block}`} onChange={v => changeFloor(`${v.slice(-1)}${floor[1]}`)} small/><Segment values={['L1', 'L2', 'L3']} value={floor} onChange={v => changeFloor(`${block}${v[1]}`)} small/></div>
       <div className="mt-3"><Segment values={['Availability', 'Thermal & Occupancy']} value={thermal ? 'Thermal & Occupancy' : 'Availability'} onChange={v => setThermal(v !== 'Availability')}/></div>
       <div className="mt-3 flex flex-wrap gap-1.5">{filters.map(f => <button key={f} aria-pressed={filter === f} onClick={() => changeFilter(f)} className={`min-h-11 rounded-full border px-2.5 text-sm font-semibold ${filter === f ? 'border-blue-700 bg-blue-700 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300'}`}>{f}</button>)}</div>
-      <div className="relative mt-4 rounded-xl border border-blue-100 bg-[#edf3fb] bg-[radial-gradient(#afc2da_0.8px,transparent_0.8px)] bg-size-[12px_12px] px-1 pt-6 pb-1"><div className="absolute top-2 right-2 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-extrabold text-slate-600">BLOCK {block} · {floor}</div><Plan block={block} floor={floor} planRooms={planRooms} selected={showRoom ? room : undefined} select={selectRoom} thermal={thermal} filter={filter} statusFor={statusFor} comfortFor={r=>platform.value?.readings[idFor(r)]?.comfortScore??100}/></div>
+      <div className="relative mt-4 rounded-xl border border-blue-100 bg-[#edf3fb] bg-[radial-gradient(#afc2da_0.8px,transparent_0.8px)] bg-size-[12px_12px] px-1 pt-6 pb-1"><div className="absolute top-2 right-2 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-extrabold text-slate-600">BLOCK {block} · {floor}</div><FacultyPlan floorId={floorId} rooms={planRooms} selected={showRoom ? room : undefined} onSelect={selectRoom} thermal={thermal} filter={filter} statusFor={statusFor} comfortFor={r=>platform.value?.readings[idFor(r)]?.comfortScore??100}/></div>
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">{mapLegend.map(([label, dot]) => <span key={label} className="flex items-center gap-1.5 text-xs font-bold text-slate-600"><span className="size-2 rounded-full" style={{background:dot}}/>{label}</span>)}</div>
     </section><section aria-label="Selected room" className="page-card">{!showRoom ? <><p role="status" className="text-sm font-bold">No rooms match this filter on this floor.</p><button className={`${secondary} mt-3`} onClick={() => changeFilter('All')}>Show all rooms</button></> : <>
       <RoomTitle room={room} id={id} status={status}/>

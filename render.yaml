@@ -1,0 +1,23 @@
+# Public testing service. SQLite data resets after restarts/redeploys on the Free plan.
+# For durable records, use a paid service with a persistent disk (docs/deployment.md).
+services:
+  - type: web
+    name: smartlabtracker-fsktm
+    runtime: node
+    plan: free
+    repo: https://github.com/OngJingZhi25006590-2025/SmartLabTracker
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24.15.0"
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: SEED_TEST_USERS
+        value: "1"
+      - key: SMARTLAB_DB_PATH
+        value: /tmp/smartlab/smartlab.sqlite

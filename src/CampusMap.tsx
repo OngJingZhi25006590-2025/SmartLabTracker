@@ -4,7 +4,7 @@ import { placeNodeId, roomForPlace } from './routing'
 import { fmt } from './model'
 import type { LocationNode, PlatformSnapshot } from './platform-types'
 
-import { floors, floorIds, floorName, bridges, toPoints, pointString, bounds, colors, category, type FloorId, type Place } from './campus'
+import { floors, floorIds, floorName, bridges, toPoints, pointString, bounds, labelPosition, colors, category, type FloorId, type Place } from './campus'
 const button = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:border-blue-300 hover:bg-blue-50'
 const roomTypes = ['All places', 'Discussion rooms', 'Labs', 'Restrooms', 'Offices', 'Water'] as const
 const typeLabel = { Lab: 'Lab', Teaching: 'Teaching space', Amenities: 'Facility', Circulation: 'Access & circulation', Other: 'Campus space' }
@@ -68,12 +68,13 @@ export default function CampusMap({ initialFloor, selectedPlace, selectPlace, op
               {data.places.map(([name, shape, code], index) => {
                 const [left, top, far, low] = bounds(toPoints(shape))
                 const [baseFill, ink] = colors[category(name)]
+                const [labelX,labelY] = labelPosition(shape)
                 const sensor=platform?.readings[roomForPlace(floor,index)??'']
                 const fill=overlay==='Locations'?baseFill:!sensor||sensor.stale?'#e2e8f0':overlay==='Comfort'?(sensor.comfortScore>=80?'#d1fae5':sensor.comfortScore>=55?'#fef3c7':'#ffe4e6'):overlay==='Occupancy'?(sensor.occupancyLabel==='Full'?'#ffe4e6':sensor.occupancyLabel==='Semi-Occupied'?'#fef3c7':'#d1fae5'):(sensor.lockStatus==='Unlocked'?'#d1fae5':sensor.lockStatus==='Maintenance'?'#ede9fe':'#e2e8f0')
                 const active = selected === index
                 return <g key={index} role="button" tabIndex={0} aria-label={`${name}${code ? ` (${code})` : ''}`} aria-pressed={active} className="cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-700" onClick={() => selectPlace(index, floor)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectPlace(index, floor) } }}>
                   <polygon points={pointString(shape)} fill={active ? '#bfdbfe' : fill} stroke={active ? '#1d4ed8' : ink} strokeWidth={active ? 2.5 : 0.75} vectorEffect="non-scaling-stroke"/>
-                  {(code || /^(stairs|lift|foyer|lobby|toilet|office)$/i.test(name)) && <text x={(left+far)/2} y={name === 'Foyer' && floor === 'A3' ? 950 : (top+low)/2} dominantBaseline="central" textAnchor="middle" fill={active ? '#1e3a8a' : ink} className="pointer-events-none" fontSize={Math.min(42, (far-left) / ((code ?? name).length * 0.62))} fontWeight="800">{code ?? name}</text>}
+                  {(code || /^(stairs|lift|foyer|lobby|toilet|office)$/i.test(name)) && <text x={labelX} y={name === 'Foyer' && floor === 'A3' ? 950 : labelY} dominantBaseline="central" textAnchor="middle" fill={active ? '#1e3a8a' : ink} className="pointer-events-none" fontSize={Math.min(36, (far-left-8) / ((code ?? name).length * .85), (low-top)*.6)} fontWeight="800">{code ?? name}</text>}
                 </g>
               })}
             </svg>

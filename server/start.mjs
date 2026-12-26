@@ -4,10 +4,16 @@ import { stat } from 'node:fs/promises'
 import { resolve, sep, extname } from 'node:path'
 import { createBackend, appBase } from './backend.mjs'
 
-const backend = await createBackend({ seed: process.env.SEED_TEST_USERS === '1' })
+const publicOrigin = process.env.PUBLIC_ORIGIN || process.env.RENDER_EXTERNAL_URL
+const backend = await createBackend({ seed: process.env.SEED_TEST_USERS === '1', publicOrigin })
 const dist = resolve(import.meta.dirname, '../dist')
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' }
 const server = createServer(async (req, res) => {
+  if (['GET', 'HEAD'].includes(req.method) && new URL(req.url, 'http://localhost').pathname === '/healthz') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+    res.end(req.method === 'HEAD' ? undefined : '{"ok":true}')
+    return
+  }
   if (await backend.handle(req, res)) return
   try {
     const pathname = new URL(req.url, 'http://localhost').pathname
@@ -25,7 +31,8 @@ const server = createServer(async (req, res) => {
 })
 server.requestTimeout = 15000
 server.headersTimeout = 10000
-server.listen(Number(process.env.PORT || 8443), process.env.HOST || '127.0.0.1', () => {
-  console.log(`Smart Lab Tracker: http://${process.env.HOST || '127.0.0.1'}:${process.env.PORT || 8443}${appBase}`)
+const host = process.env.HOST || (process.env.RENDER === 'true' ? '0.0.0.0' : '127.0.0.1')
+server.listen(Number(process.env.PORT || 8443), host, () => {
+  console.log(`Smart Lab Tracker: http://${host}:${server.address().port}${appBase}`)
 })
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.close(() => { backend.close(); process.exit(0) }))

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { apiRequest } from './api'
-import { floors, floorName, pointString, bounds, toPoints, type FloorId } from './campus'
+import { floors, floorName, pointString, bounds, toPoints, labelPosition, category, colors, type FloorId } from './campus'
 import { buildGraph, routeInstruction } from './routing'
 import type { AppData } from './model'
 import type { RouteResult } from './platform-types'
@@ -45,7 +45,7 @@ export default function RouteView({ data, origin, destination, accessible, index
         <label className="text-sm font-bold">View route floor<select className={field} value={viewFloor} onChange={event=>setViewFloor(event.target.value)}>{[...new Set(route.nodes.map(n=>n.floor))].map(id=><option key={id} value={id}>{floorName(id as FloorId)}</option>)}</select></label>
         {floor&&<svg role="img" aria-label={`Route diagram for ${floorName(viewFloor as FloorId)}`} viewBox={`${box[0]-30} ${box[1]-30} ${box[2]-box[0]+60} ${box[3]-box[1]+60}`} className="mt-3 h-[340px] w-full rounded-xl bg-blue-50">
           <polygon points={pointString(floor.outline)} fill="white" stroke="#94a3b8" strokeWidth="2"/>
-          {floor.places.map((place,i)=><polygon key={i} points={pointString(place[1])} fill="#e8eef5" stroke="#a6b5c7" strokeWidth="1"/>)}
+          {floor.places.map(([name,shape,code],i)=>{const [left,top,right,bottom]=bounds(toPoints(shape));const [fill,ink]=colors[category(name)];const [labelX,labelY]=labelPosition(shape);return <g key={i}><title>{name}</title><polygon points={pointString(shape)} fill={fill} stroke={ink} strokeWidth="1"/>{(code||/^(stairs|lift|foyer|lobby|toilet|office)$/i.test(name))&&<text x={labelX} y={name==='Foyer'&&viewFloor==='A3'?950:labelY} dominantBaseline="central" textAnchor="middle" fill={ink} fontSize={Math.min(36,(right-left-8)/((code??name).length*.85),(bottom-top)*.6)} fontWeight="800">{code??name}</text>}</g>})}
           {segments.filter(s=>s.length).map((segment,i)=><polyline key={i} points={segment.map(node=>`${node.x},${node.y}`).join(' ')} fill="none" stroke="#2563eb" strokeWidth="5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round"/>)}
           {route.nodes.filter(node=>node.floor===viewFloor).map((node,i)=><circle key={`${node.id}-${i}`} cx={node.x} cy={node.y} r="9" fill={node.id===route.nodes[Math.min(index,route.nodes.length-1)].id?'#10b981':'#2563eb'} stroke="white" strokeWidth="2"><title>{node.label}</title></circle>)}
         </svg>}

@@ -4,14 +4,8 @@ type Place = [name: string, shape: Shape, code?: string]
 type Floor = { outline: Shape; places: Place[] }
 type FloorId = 'A1' | 'A2' | 'A3' | 'B1' | 'B2' | 'B3'
 
-const arc = (radius: number, start: number, end: number, segments = 14): Point[] =>
-  Array.from({ length: segments + 1 }, (_, i) => {
-    const angle = (start + (end - start) * i / segments) * Math.PI / 180
-    return [400 + radius * Math.cos(angle), 300 + radius * Math.sin(angle)]
-  })
-const wedge = (from: number, to: number) => [...arc(245, from, to, 6), ...arc(300, to, from, 6)]
-
-// Geometry and room names from the linked public FSKTM Faculty Floor Plan.
+// Faculty floor plans checked against the latest user-linked Figma Make preview.
+// B1 curved boundaries follow the rendered Figma polygons, rounded to 0.001 SVG units.
 const floors: Record<FloorId, Floor> = {
   A1: { outline: [80,268,805,1010], places: [
     ['Office',[80,268,300,560]], ['Office',[300,268,577,440]], ['Office',[577,268,805,560]],
@@ -32,17 +26,35 @@ const floors: Record<FloorId, Floor> = {
     ['Foyer',[235,405,660,1005]], ['Void',[370,565,550,715]], ['Stairs',[415,790,500,880]], ['Seminar Room 1',[500,790,580,880],'BS1'],
     ["Men's Toilet",[95,885,190,940]], ['Surau (Men)',[95,940,250,1010]], ['Bilik Kuliah 2',[640,885,805,1010],'BK2'],
   ] },
-  B1: { outline: [[200,145],[415,145],[415,130],[790,130],[790,145],[1000,145],[1000,290],[980,290],[980,335],[1000,335],[1000,565],[845,565],[845,590],[322,590],...arc(300,105,195,20),[110,222],[200,222]], places: [
-    ['Makmal Mikro 4',[305,210,355,292],'MM4'], ['Makmal Mikro 3',[358,210,410,292],'MM3'], ['Stairs',[415,130,470,185]],
-    ['Entrance from KK8 Bus Stop',[470,130,520,185]], ['Makmal Mikro 5',[520,145,652,215],'MM5'], ["Men's Toilet",[520,215,652,292]],
-    ["Ladies' Toilet",[485,320,640,378]], ['Bilik Teknikal',[485,378,640,432]], ['Lecturer Rooms',[780,145,1000,218]],
-    ['Makmal Mikro 6',[780,218,1000,292],'MM6'], ['Exit to Block A',[880,292,1000,335]], ['Lecturer Rooms',[845,335,1000,450]],
-    ['Meeting Room',[845,450,1000,565],'MR'], ['Landscape Courtyard',[[652,215],[810,215],[810,515],[690,515],[690,290],[652,290]]],
-    ['Pondok',[715,445,785,495]], ['Side Entrance',[415,454,470,565]], ['Exit',[415,565,470,590]], ['Stairs',[540,470,610,545]], ['Lift',[475,480,535,540]],
-    ['Dewan Kuliah 2',[[150,210],[302,210],[302,454],...arc(245,141,198)],'DK2'], ['Landscape',[415,395,470,454]],
-    ['Dewan Kuliah 1',[[415,454],...arc(245,141,105,10),[337,590],[415,590]],'DK1'],
-    ['Bilik Tutorial 5',wedge(195,177),'BT5'], ['Bilik Tutorial 4',wedge(177,159),'BT4'], ['Bilik Tutorial 3',wedge(159,141),'BT3'],
-    ['Bilik Tutorial 2',wedge(141,123),'BT2'], ['Bilik Tutorial 1',wedge(123,105),'BT1'], ['Main Entrance',[650,505,840,588]],
+  B1: { outline: [[200,145],[415,145],[415,130],[790,130],[790,145],[1000,145],[1000,290],[980,290],[980,335],[1000,335],[1000,565],[845,565],[845,590],[322,590],[322.354,589.778],[299.858,582.792],[277.979,574.064],[256.852,563.645],[236.608,551.601],[217.372,538.006],[199.261,522.943],[182.388,506.506],[166.856,488.796],[152.762,469.922],[140.192,450],[129.224,429.153],[119.926,407.51],[112.354,385.205],[106.556,362.374],[102.567,339.158],[100.411,315.701],[100.103,292.147],[101.643,268.641],[105.024,245.329],[110.222,222.354],[110,222],[200,222]], places: [
+    ["Makmal Mikro 4",[305,210,355,292],"MM4"],
+    ["Makmal Mikro 3",[358,210,410,292],"MM3"],
+    ["Stairs",[415,130,470,185]],
+    ["Entrance from KK8 Bus Stop",[470,130,520,185]],
+    ["Makmal Mikro 5",[520,145,652,215],"MM5"],
+    ["Men's Toilet",[520,215,652,292]],
+    ["Ladies' Toilet",[485,320,640,378]],
+    ["Bilik Teknikal",[485,378,640,432]],
+    ["Lecturer Rooms",[780,145,1000,218]],
+    ["Makmal Mikro 6",[780,218,1000,292],"MM6"],
+    ["Exit to Block A",[880,292,1000,335]],
+    ["Lecturer Rooms",[845,335,1000,450]],
+    ["Meeting Room",[845,450,1000,565],"MR"],
+    ["Landscape Courtyard",[[652,215],[810,215],[810,515],[690,515],[690,290],[652,290]]],
+    ["Pondok",[715,445,785,495]],
+    ["Side Entrance",[415,454,470,565]],
+    ["Exit",[415,565,470,590]],
+    ["Stairs",[540,470,610,545]],
+    ["Lift",[475,480,535,540]],
+    ["Dewan Kuliah 2",[[150,210],[302,210],[302,453.817],[209.599,454],[199.133,440.103],[189.68,425.498],[181.289,410.26],[174.002,394.465],[167.855,378.192],[162.88,361.525],[159.103,344.547],[156.541,327.343],[155.207,310.001],[155.11,292.609],[156.248,275.253],[158.617,258.022],[162.204,241.002],[166.991,224.28]],"DK2"],
+    ["Landscape",[415,395,470,454]],
+    ["Dewan Kuliah 1",[[415,454],[210,454.183],[220.037,465.835],[230.785,476.831],[242.201,487.13],[254.239,496.69],[266.853,505.474],[279.993,513.447],[293.606,520.578],[307.639,526.838],[322.037,532.203],[336.742,536.652],[337.152,590],[415,590]],"DK1"],
+    ["Bilik Tutorial 5",[[163,236.335],[160.022,248.894],[157.697,261.595],[156.032,274.401],[155.032,287.277],[154.698,300.189],[155.032,313.101],[100.409,316],[100,300.189],[100.409,284.379],[101.634,268.611],[103.673,252.93],[106.52,237.379],[110.166,222]],"BT5"],
+    ["Bilik Tutorial 4",[[155.032,313],[156.04,325.829],[157.718,338.588],[160.06,351.242],[163.06,363.755],[166.71,376.094],[171,388.225],[119.553,408],[114.3,393.146],[109.83,378.037],[106.157,362.714],[103.289,347.22],[101.235,331.597],[100,315.888]],"BT4"],
+    ["Bilik Tutorial 3",[[171.534,388],[176.46,399.851],[182.003,411.428],[188.145,422.701],[194.872,433.638],[202.163,444.209],[210,454.386],[167.101,489],[157.505,476.539],[148.577,463.595],[140.34,450.202],[132.819,436.399],[126.032,422.222],[120,407.711]],"BT3"],
+    ["Bilik Tutorial 2",[[209.869,454],[218.223,463.812],[227.079,473.172],[236.41,482.054],[246.192,490.434],[256.398,498.289],[267,505.597],[236.957,552],[223.975,543.051],[211.478,533.432],[199.5,523.171],[188.073,512.295],[177.23,500.834],[167,488.82]],"BT2"],
+    ["Bilik Tutorial 1",[[266.961,505],[277.899,511.757],[289.174,517.928],[300.753,523.496],[312.606,528.445],[324.699,532.762],[337,536.435],[322.762,590],[307.7,585.502],[292.892,580.216],[278.379,574.156],[264.2,567.339],[250.394,559.782],[237,551.508]],"BT1"],
+    ["Main Entrance",[650,505,840,588]],
   ] },
   B2: { outline: [70,140,940,735], places: [
     ["Lecturer's Room",[70,140,170,455]], ['Bilik Seminar 3',[70,490,170,590],'BS3'], ["Lecturer's Room",[70,590,170,735]],
@@ -69,6 +81,19 @@ const bounds = (points: Point[]) => {
   const xs = points.map(p => p[0]), ys = points.map(p => p[1])
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
 }
+// Area-weighted centers keep labels inside the curved lecture/tutorial rooms.
+const labelPosition = (shape: Shape): Point => {
+  const points = toPoints(shape)
+  let area = 0, x = 0, y = 0
+  points.forEach(([ax, ay], index) => {
+    const [bx, by] = points[(index+1)%points.length]
+    const cross = ax*by-bx*ay
+    area += cross; x += (ax+bx)*cross; y += (ay+by)*cross
+  })
+  if (Math.abs(area) > .001) return [x/(3*area), y/(3*area)]
+  const [left, top, right, bottom] = bounds(points)
+  return [(left+right)/2, (top+bottom)/2]
+}
 const colors = {
   Lab: ['#d8e8ff', '#315f9f'], Teaching: ['#e8e2fb', '#66529c'],
   Amenities: ['#d8f1e8', '#317661'], Circulation: ['#f2f6fb', '#5f7893'], Other: ['#f9eed7', '#856021'],
@@ -83,9 +108,8 @@ function category(name: string): keyof typeof colors {
 
 // Extra POIs are clearly labelled simulation points rather than surveyed facilities.
 for (const id of floorIds) {
-  const [left,top,right,bottom]=bounds(toPoints(floors[id].outline))
-  const x=(left+right)/2+30,y=top+(bottom-top)*.83
+  const [x,y]=({ A1:[440,650], A2:[450,550], A3:[600,750], B1:[450,250], B2:[520,650], B3:[560,600] } as Record<FloorId,Point>)[id]
   floors[id].places.push(['Water dispenser (sample)',[x-18,y-18,x+18,y+18],'W'])
 }
-export { floors, floorIds, floorName, bridges, toPoints, pointString, bounds, colors, category }
+export { floors, floorIds, floorName, bridges, toPoints, pointString, bounds, labelPosition, colors, category }
 export type { Point, Shape, Place, Floor, FloorId }

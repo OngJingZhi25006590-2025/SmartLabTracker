@@ -7,6 +7,7 @@ The integrated simulator adds multi-floor shortest-path routing, next-class guid
 - [Feature walkthrough and testing scenarios](docs/feature-guide.md)
 - [WIA2006 FDD, Context Diagram, DFD, and ERD](docs/system-models.md)
 - [Simulator API and integration boundaries](docs/integration-contracts.md)
+- [Public website deployment and phone testing](docs/deployment.md)
 
 ## Run locally
 
@@ -77,6 +78,7 @@ Passwords use salted scrypt with N=131072, r=8, p=1, following the [OWASP passwo
 - Sign in → Explore FSKTM → Book a space → room details → directions or booking → confirmation → My bookings.
 - The campus page puts search above the map, filters places by type, and shows a selected-place card. On desktop, the map and room list sit side by side. Map, Book a space, and My bookings use the same student navigation.
 - Every screen uses the map's shared responsive frame, page spacing, light background, and card styling. Sign-in, room browsing, booking, reservations, directions, timetable, environment, and admin pages all expand to the same desktop width. Signed-in screens share one header; student navigation is available throughout the student flow, including directions and booking.
+- Phone screens use the full width, iPad/tablet screens use a fluid frame, and laptop screens retain the wider desktop layout. Faculty polygons and labels were checked against the latest linked Figma Make preview; the Block B ground-floor curves are updated. Student room browsing uses that faculty plan instead of the six-room schematic. Extra simulated rooms are listed separately when they have no verified position on the faculty plan.
 - My bookings shows the signed-in account's reservations. Accounts can cancel their own reservations; faculty admins can manage all reservations.
 - Admins can edit rooms and floor layouts, filter the sample timetable, preview the selected room as a student, and return to Admin.
 - Screen, floor, room, booking time, indoor route step, and admin section remain in the URL. Back/Forward, refresh, and signed-out deep links work.
@@ -109,6 +111,7 @@ Pass codes are hashed in SQLite, bound to the reservation owner, and valid only 
 ## Source files
 
 - `src/App.tsx`, `src/CampusMap.tsx`: screens and actions.
+- `src/FacultyPlan.tsx`: selectable faculty floor plans used in room browsing and faculty management. The separate sample-layout editing preview retains the existing room-coordinate controls.
 - `src/api.ts`, `src/hooks.ts`: account sessions and API-backed state.
 - `src/model.ts`, `src/navigation.ts`: room rules and URL routes.
 - `src/campus.ts`, `src/routing.ts`, `src/RouteView.tsx`: floor geometry, corridor graph, and turn-by-turn directions.
@@ -118,4 +121,4 @@ Pass codes are hashed in SQLite, bound to the reservation owner, and valid only 
 - `server/database.mjs`, `server/backend.mjs`: SQLite schema, hashing, sessions, API, and permissions.
 - `server/start.mjs`: production HTTP server.
 - `scripts/seed-users.mjs`, `scripts/import-users.mjs`: account setup.
-- `tests/accounts.test.mjs`, `tests/flows.test.mjs`, `tests/platform.test.mjs`: 33 account, permission, booking, routing, timetable, maintenance, environment, and access-control tests.
+- `tests/accounts.test.mjs`, `tests/flows.test.mjs`, `tests/platform.test.mjs`, `tests/deployment.test.mjs`: 34 account, permission, booking, routing, timetable, maintenance, environment, access-control, and production-hosting tests.

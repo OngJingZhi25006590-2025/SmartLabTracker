@@ -2,6 +2,10 @@
 
 React + Vite frontend with a Node.js server and a SQLite account/booking database.
 
+**Live website: [Open SmartLabTracker](https://smartlabtracker-fsktm.onrender.com/SmartLabTracker/fsktm/)**
+
+The app is hosted on Render and works on phones, tablets, and laptops while the developer's computer is off. This is the Free-plan testing deployment; its first load after idle time can be slower, and SQLite test records can reset after sleep, restarts, or redeploys. See the [deployment guide](docs/deployment.md).
+
 The integrated simulator adds multi-floor shortest-path routing, next-class guidance from student enrollments, live simulated comfort/occupancy/lock overlays, swipe booking, temporary access passes, and an admin operations center.
 
 - [Feature walkthrough and testing scenarios](docs/feature-guide.md)

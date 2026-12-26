@@ -2,7 +2,16 @@
 
 This app needs its Node.js server for accounts, reservations, routing, and campus operations. The server serves both `dist` and the API. A static GitHub Pages deployment alone cannot run these features.
 
-## Render testing website
+## Current Render website
+
+- [Open SmartLabTracker](https://smartlabtracker-fsktm.onrender.com/SmartLabTracker/fsktm/)
+- [Manage the service in Render](https://dashboard.render.com/web/srv-dcnogqf40ujc73fpho3g)
+
+The current `smartlabtracker-fsktm` service runs on the **Free** plan in **Singapore**, using the GitHub repository's `main` branch. It was created directly as a Node web service with the build/start commands and environment variables represented in `render.yaml`. The server runs on Render independently of the developer's laptop.
+
+Sign-in, the HTTPS session, frontend assets, all 36 room records, personal timetable data, and indoor routing were verified on the hosted service. The initial hosted source commit is `68f5ed28fadb3d16a48faf14e16ea453d317074b`.
+
+## Deploy another copy on Render
 
 The repository includes `render.yaml` for a Free Node web service. Connect this repository to Render and create a Blueprint from `main`:
 
